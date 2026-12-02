@@ -231,6 +231,7 @@ namespace RigidProAPI.Repositories
                 ManuName = x.ManuName,
                 ControllerName = x.ControllerName,
                 ActionName = x.ActionName,
+                Remarks = x.Remarks,
                 Icon = x.Icon,
                 Sort = x.Sort,
                 CreatedOn = x.CreatedOn,

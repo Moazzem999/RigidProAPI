@@ -19,6 +19,9 @@ namespace RigidProAPI.Entities
         public string? ActionName { get; set; }
 
         [MaxLength(100)]
+        public string? Remarks { get; set; }
+
+        [MaxLength(100)]
         public string? Icon { get; set; }
 
         public int? Sort { get; set; }
