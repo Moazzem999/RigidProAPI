@@ -126,6 +126,7 @@ namespace RigidProAPI.Repositories
                 ManuName = manuName,
                 ControllerName = dto.ControllerName?.Trim(),
                 ActionName = dto.ActionName?.Trim(),
+                Remarks = dto.Remarks?.Trim(),
                 Icon = dto.Icon?.Trim(),
                 Sort = dto.Sort
             };
@@ -190,6 +191,7 @@ namespace RigidProAPI.Repositories
             entity.ManuName = manuName;
             entity.ControllerName = dto.ControllerName?.Trim();
             entity.ActionName = dto.ActionName?.Trim();
+            entity.Remarks = dto.Remarks?.Trim();
             entity.Icon = dto.Icon?.Trim();
             entity.Sort = dto.Sort;
 
