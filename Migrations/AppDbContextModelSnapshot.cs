@@ -334,6 +334,9 @@ namespace RigidProAPI.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<long?>("EmployeeId")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -354,6 +357,10 @@ namespace RigidProAPI.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("EmployeeId")
+                        .IsUnique()
+                        .HasFilter("[EmployeeId] IS NOT NULL");
 
                     b.ToTable("Users");
                 });
@@ -435,6 +442,15 @@ namespace RigidProAPI.Migrations
                     b.Navigation("SecurityManu");
                 });
 
+            modelBuilder.Entity("RigidProAPI.Entities.UserEntity", b =>
+                {
+                    b.HasOne("RigidProAPI.Entities.EmployeeEntity", "Employee")
+                        .WithOne("User")
+                        .HasForeignKey("RigidProAPI.Entities.UserEntity", "EmployeeId");
+
+                    b.Navigation("Employee");
+                });
+
             modelBuilder.Entity("RigidProAPI.Entities.UserRoleMappingEntity", b =>
                 {
                     b.HasOne("RigidProAPI.Entities.RoleEntity", "Role")
@@ -451,6 +467,11 @@ namespace RigidProAPI.Migrations
 
                     b.Navigation("Role");
 
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("RigidProAPI.Entities.EmployeeEntity", b =>
+                {
                     b.Navigation("User");
                 });
 

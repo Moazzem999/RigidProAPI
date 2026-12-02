@@ -49,5 +49,8 @@ namespace RigidProAPI.Entities
 
         [MaxLength(255)]
         public string? NidImagePath { get; set; }
+
+        // Navigation Property
+        public virtual UserEntity? User { get; set; }
     }
 }
