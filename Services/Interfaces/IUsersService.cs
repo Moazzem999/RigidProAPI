@@ -1,4 +1,4 @@
-﻿using RigidProAPI.Dtos.User;
+using RigidProAPI.Dtos.User;
 using RigidProAPI.Shared.Infrastructure;
 
 namespace RigidProAPI.Services.Interfaces
