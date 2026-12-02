@@ -1,13 +1,23 @@
-﻿using RigidProAPI.Dtos.Employee;
+using Microsoft.EntityFrameworkCore;
+using RigidProAPI.Dtos.Employee;
+using RigidProAPI.Dtos.User;
+using RigidProAPI.Entities;
+using RigidProAPI.Entities.Context;
 using RigidProAPI.Repositories.Interfaces;
 using RigidProAPI.Services.Interfaces;
+using RigidProAPI.Shared.Enum;
 using RigidProAPI.Shared.Infrastructure;
 
 namespace RigidProAPI.Services
 {
-    public class EmployeesService(IEmployeesRepository employeesRepository) : IEmployeesService
+    public class EmployeesService(
+        IEmployeesRepository employeesRepository,
+        IUsersService usersService,
+        AppDbContext context) : IEmployeesService
     {
         private readonly IEmployeesRepository employeesRepository = employeesRepository;
+        private readonly IUsersService usersService = usersService;
+        private readonly AppDbContext context = context;
 
         public async Task<Result<PagedResult<EmployeeResponseDto>>> GetAll(EmployeeSearchDto searchDto)
         {
@@ -26,7 +36,59 @@ namespace RigidProAPI.Services
 
         public async Task<Result<long>> Create(EmployeeRequestDto dto)
         {
-            return await employeesRepository.Create(dto);
+            await using var transaction = await context.Database.BeginTransactionAsync();
+
+            try
+            {
+                var employeeResult = await employeesRepository.Create(dto);
+                if (!employeeResult.Succeeded)
+                {
+                    await transaction.RollbackAsync();
+                    return employeeResult;
+                }
+
+                var userDto = new UserRequestDto
+                {
+                    Name = dto.Name,
+                    Email = dto.Email,
+                    UserName = dto.Email,
+                    Password = "111111",
+                    EmployeeId = employeeResult.Data
+                };
+
+                var userResult = await usersService.Create(userDto);
+                if (!userResult.Succeeded)
+                {
+                    await transaction.RollbackAsync();
+                    return await Result<long>.ErrorAsync(userResult.Message, userResult.StatusCode);
+                }
+
+                var employeeRole = await context.Roles
+                    .FirstOrDefaultAsync(r => r.Name == "Employee" && r.Status == Status.Active);
+
+                if (employeeRole == null)
+                {
+                    await transaction.RollbackAsync();
+                    return await Result<long>.RecordNotFoundAsync("Employee role not found.");
+                }
+
+                var userRoleMapping = new UserRoleMappingEntity
+                {
+                    UserId = userResult.Data,
+                    RoleId = employeeRole.Id
+                };
+
+                context.UserRoleMappings.Add(userRoleMapping);
+                await context.SaveChangesAsync();
+
+                await transaction.CommitAsync();
+                return employeeResult;
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                return await Result<long>.ErrorAsync($"Failed to create employee: {ex.Message}", StatusCodes.Status500InternalServerError, ex);
+            }
         }
 
         public async Task<Result<EmployeeResponseDto>> Update(EmployeeRequestDto dto)
