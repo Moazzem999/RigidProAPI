@@ -45,12 +45,20 @@ builder.Services.AddScoped<IUsersRepository, UsersRepository>();
 builder.Services.AddScoped<IEmployeesRepository, EmployeesRepository>();
 builder.Services.AddScoped<ILocationHistoryRepository, LocationHistoryRepository>();
 builder.Services.AddScoped<IDropdownRepository, DropdownRepository>();
+builder.Services.AddScoped<IRoleRepository, RoleRepository>();
+builder.Services.AddScoped<IUserRoleMappingRepository, UserRoleMappingRepository>();
+builder.Services.AddScoped<ISecurityManuRepository, SecurityManuRepository>();
+builder.Services.AddScoped<ISecurityRolePermissionRepository, SecurityRolePermissionRepository>();
 
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddScoped<IUsersService, UsersService>();
 builder.Services.AddScoped<IEmployeesService, EmployeesService>();
 builder.Services.AddScoped<ILocationHistoryService, LocationHistoryService>();
 builder.Services.AddScoped<IDropdownService, DropdownService>();
+builder.Services.AddScoped<IRoleService, RoleService>();
+builder.Services.AddScoped<IUserRoleMappingService, UserRoleMappingService>();
+builder.Services.AddScoped<ISecurityManuService, SecurityManuService>();
+builder.Services.AddScoped<ISecurityRolePermissionService, SecurityRolePermissionService>();
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
