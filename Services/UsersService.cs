@@ -12,6 +12,11 @@ namespace RigidProAPI.Services
             return await usersRepository.GetAllUsers();
         }
 
+        public async Task<Result<List<UserDto>>> GetAllUsers(long companyId)
+        {
+            return await usersRepository.GetAllUsers(companyId);
+        }
+
         public async Task<Result<long>> Create(UserRequestDto dto)
         {
             return await usersRepository.Create(dto);

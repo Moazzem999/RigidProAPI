@@ -17,6 +17,13 @@ namespace RigidProAPI.Controllers
             return Ok(result);
         }
 
+        [HttpGet("GetAllUsers/{companyId}")]
+        public async Task<IActionResult> GetAllUsers(long companyId)
+        {
+            var result = await userService.GetAllUsers(companyId);
+            return Ok(result);
+        }
+
         [HttpPost]
         public async Task<IActionResult> Post([FromBody] UserRequestDto dto)
         {

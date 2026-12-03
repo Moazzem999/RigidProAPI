@@ -151,6 +151,37 @@ namespace RigidProAPI.Repositories
             return await Result<List<UserDto>>.SuccessAsync("", users);
         }
 
+        public async Task<Result<List<UserDto>>> GetAllUsers(long companyId)
+        {
+            if (companyId <= 0)
+                return await Result<List<UserDto>>.BadRequestAsync("Valid CompanyId is required.");
+
+            if (!currentUserService.IsSuperAdmin && currentUserService.CompanyId != companyId)
+                return await Result<List<UserDto>>.ErrorAsync("You are not authorized to view users of another company.", (int)HttpStatusCode.Forbidden);
+
+            var data = await context.Users.AsNoTracking()
+                .Where(x => x.Status == Status.Active && x.CompanyId == companyId)
+                .ToListAsync();
+
+            var users = data.Select(x => new UserDto
+            {
+                Id = x.Id,
+                CompanyId = x.CompanyId,
+                IsSuperAdmin = x.IsSuperAdmin,
+                Name = x.Name,
+                Email = x.Email,
+                UserName = x.UserName,
+                Password = x.Password,
+                CreatedOn = x.CreatedOn,
+                UpdatedOn = x.UpdatedOn,
+                CreatedBy = x.CreatedBy,
+                UpdatedBy = x.UpdatedBy,
+                Status = x.Status
+            }).ToList();
+
+            return await Result<List<UserDto>>.SuccessAsync("", users);
+        }
+
         public async Task<Result<LoginResponseDto>> Login(LoginRequestDto dto)
         {
             var user = await context.Users

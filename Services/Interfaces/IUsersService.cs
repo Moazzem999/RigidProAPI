@@ -6,6 +6,7 @@ namespace RigidProAPI.Services.Interfaces
     public interface IUsersService
     {
         Task<Result<List<UserDto>>> GetAllUsers();
+        Task<Result<List<UserDto>>> GetAllUsers(long companyId);
         Task<Result<long>> Create(UserRequestDto dto);
         Task<Result<LoginResponseDto>> Login(LoginRequestDto dto);
         Task<Result<bool>> ChangePassword(ChangePasswordRequestDto dto);

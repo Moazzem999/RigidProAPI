@@ -56,7 +56,7 @@ namespace RigidProAPI.Repositories
             return await Result<PagedResult<CompanyResponseDto>>.SuccessAsync("Companies retrieved successfully.", pagedResult);
         }
 
-        public async Task<Result<List<DropdownDto>>> GetAllCompanies()
+        public async Task<Result<List<CompanyResponseDto>>> GetAllCompanies()
         {
             var query = context.Companies.AsNoTracking()
                 .Where(x => x.Status == Status.Active);
@@ -64,21 +64,18 @@ namespace RigidProAPI.Repositories
             if (!currentUserService.IsSuperAdmin)
             {
                 if (!currentUserService.CompanyId.HasValue)
-                    return await Result<List<DropdownDto>>.BadRequestAsync("Company not identified.");
+                    return await Result<List<CompanyResponseDto>>.BadRequestAsync("Company not identified.");
 
                 query = query.Where(x => x.Id == currentUserService.CompanyId.Value);
             }
 
             var data = await query
                 .OrderBy(x => x.Name)
-                .Select(x => new DropdownDto
-                {
-                    Id = (int)x.Id,
-                    Name = x.Name
-                })
                 .ToListAsync();
 
-            return await Result<List<DropdownDto>>.SuccessAsync("Companies retrieved successfully.", data);
+            var items = data.Select(MapToDto).ToList();
+
+            return await Result<List<CompanyResponseDto>>.SuccessAsync("Companies retrieved successfully.", items);
         }
 
         public async Task<Result<CompanyResponseDto>> GetById(long id)

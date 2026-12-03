@@ -15,7 +15,7 @@ namespace RigidProAPI.Services
             return await companyRepository.GetAll(searchDto);
         }
 
-        public async Task<Result<List<DropdownDto>>> GetAllCompanies()
+        public async Task<Result<List<CompanyResponseDto>>> GetAllCompanies()
         {
             return await companyRepository.GetAllCompanies();
         }
