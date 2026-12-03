@@ -5,7 +5,7 @@ using RigidProAPI.Services.Interfaces;
 
 namespace RigidProAPI.Controllers
 {
-    [Authorize]
+    [Authorize(Policy = "SuperAdminOnly")]
     [Route("api/[controller]")]
     [ApiController]
     public class RoleController(IRoleService roleService) : ControllerBase

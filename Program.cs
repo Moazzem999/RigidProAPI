@@ -36,7 +36,13 @@ builder.Services.AddAuthentication(options =>
 });
 
 builder.Services.AddCors();
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("SuperAdminOnly", policy =>
+        policy.RequireAssertion(context =>
+            bool.TryParse(context.User.FindFirst("IsSuperAdmin")?.Value, out var isSuperAdmin) && isSuperAdmin));
+});
+
 builder.Services.AddControllers();
 
 builder.Services.AddHttpContextAccessor();
