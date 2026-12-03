@@ -398,7 +398,7 @@ namespace RigidProAPI.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
-                    b.Property<long>("CompanyId")
+                    b.Property<long?>("CompanyId")
                         .HasColumnType("bigint");
 
                     b.Property<long?>("CreatedBy")
@@ -572,8 +572,7 @@ namespace RigidProAPI.Migrations
                     b.HasOne("RigidProAPI.Entities.CompanyEntity", "Company")
                         .WithMany()
                         .HasForeignKey("CompanyId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("RigidProAPI.Entities.EmployeeEntity", "Employee")
                         .WithOne("User")

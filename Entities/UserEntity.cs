@@ -4,9 +4,9 @@ using System.ComponentModel.DataAnnotations.Schema;
 namespace RigidProAPI.Entities
 {
     [Table("Users")]
-    public class UserEntity : BaseEntity, ITenantEntity
+    public class UserEntity : BaseEntity
     {
-        public long CompanyId { get; set; }
+        public long? CompanyId { get; set; }
         public bool IsSuperAdmin { get; set; }
         public string Name { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;

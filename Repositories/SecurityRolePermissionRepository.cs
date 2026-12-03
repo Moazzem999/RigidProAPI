@@ -5,12 +5,14 @@ using RigidProAPI.Entities.Context;
 using RigidProAPI.Repositories.Interfaces;
 using RigidProAPI.Shared.Enum;
 using RigidProAPI.Shared.Infrastructure;
+using RigidProAPI.Shared.Services;
 
 namespace RigidProAPI.Repositories
 {
-    public class SecurityRolePermissionRepository(AppDbContext context) : ISecurityRolePermissionRepository
+    public class SecurityRolePermissionRepository(AppDbContext context, ICurrentUserService currentUserService) : ISecurityRolePermissionRepository
     {
         private readonly AppDbContext context = context;
+        private readonly ICurrentUserService currentUserService = currentUserService;
 
         public async Task<Result<List<SecurityRolePermissionResponseDto>>> GetAll(SecurityRolePermissionSearchDto searchDto)
         {
@@ -80,12 +82,18 @@ namespace RigidProAPI.Repositories
             }
 
             var roleIds = dtos.Select(d => d.RoleId).Distinct().ToList();
-            var validRoleCount = await context.Roles.AsNoTracking()
-                .CountAsync(r => roleIds.Contains(r.Id) && r.Status == Status.Active);
+            var roleCompanyMap = await context.Roles.AsNoTracking()
+                .Where(r => roleIds.Contains(r.Id) && r.Status == Status.Active)
+                .ToDictionaryAsync(r => r.Id, r => r.CompanyId);
 
-            if (validRoleCount != roleIds.Count)
+            if (roleCompanyMap.Count != roleIds.Count)
             {
                 return await Result<List<long>>.RecordNotFoundAsync("One or more roles not found.");
+            }
+
+            if (currentUserService.IsSuperAdmin && dtos.Any(d => d.CompanyId is > 0 && d.CompanyId.Value != roleCompanyMap[d.RoleId]))
+            {
+                return await Result<List<long>>.BadRequestAsync("One or more roles do not belong to the specified CompanyId.");
             }
 
             var manuIds = dtos.Select(d => d.SecurityManuId).Distinct().ToList();
@@ -109,6 +117,7 @@ namespace RigidProAPI.Repositories
 
             var newEntities = dtos.Select(d => new SecurityRolePermissionEntity
             {
+                CompanyId = roleCompanyMap[d.RoleId],
                 RoleId = d.RoleId,
                 SecurityManuId = d.SecurityManuId,
                 IsView = d.IsView,
@@ -147,12 +156,18 @@ namespace RigidProAPI.Repositories
             }
 
             var roleIds = dtos.Select(d => d.RoleId).Distinct().ToList();
-            var validRoleCount = await context.Roles.AsNoTracking()
-                .CountAsync(r => roleIds.Contains(r.Id) && r.Status == Status.Active);
+            var roleCompanyMap = await context.Roles.AsNoTracking()
+                .Where(r => roleIds.Contains(r.Id) && r.Status == Status.Active)
+                .ToDictionaryAsync(r => r.Id, r => r.CompanyId);
 
-            if (validRoleCount != roleIds.Count)
+            if (roleCompanyMap.Count != roleIds.Count)
             {
                 return await Result<List<SecurityRolePermissionResponseDto>>.RecordNotFoundAsync("One or more roles not found.");
+            }
+
+            if (currentUserService.IsSuperAdmin && dtos.Any(d => d.CompanyId is > 0 && d.CompanyId.Value != roleCompanyMap[d.RoleId]))
+            {
+                return await Result<List<SecurityRolePermissionResponseDto>>.BadRequestAsync("One or more roles do not belong to the specified CompanyId.");
             }
 
             var manuIds = dtos.Select(d => d.SecurityManuId).Distinct().ToList();
@@ -212,6 +227,7 @@ namespace RigidProAPI.Repositories
                 {
                     var newEntity = new SecurityRolePermissionEntity
                     {
+                        CompanyId = roleCompanyMap[dto.RoleId],
                         RoleId = dto.RoleId,
                         SecurityManuId = dto.SecurityManuId,
                         IsView = dto.IsView,

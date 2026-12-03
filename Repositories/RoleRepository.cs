@@ -5,12 +5,14 @@ using RigidProAPI.Entities.Context;
 using RigidProAPI.Repositories.Interfaces;
 using RigidProAPI.Shared.Enum;
 using RigidProAPI.Shared.Infrastructure;
+using RigidProAPI.Shared.Services;
 
 namespace RigidProAPI.Repositories
 {
-    public class RoleRepository(AppDbContext context) : IRoleRepository
+    public class RoleRepository(AppDbContext context, ICurrentUserService currentUserService) : IRoleRepository
     {
         private readonly AppDbContext context = context;
+        private readonly ICurrentUserService currentUserService = currentUserService;
 
         public async Task<Result<PagedResult<RoleResponseDto>>> GetAll(RoleSearchDto searchDto)
         {
@@ -81,8 +83,27 @@ namespace RigidProAPI.Repositories
 
             var roleName = dto.Name.Trim();
 
+            long targetCompanyId = currentUserService.IsSuperAdmin && dto.CompanyId is > 0
+                ? dto.CompanyId.Value
+                : currentUserService.CompanyId ?? 0;
+
+            if (targetCompanyId <= 0)
+            {
+                return await Result<long>.BadRequestAsync("CompanyId is required.");
+            }
+
+            if (currentUserService.IsSuperAdmin)
+            {
+                var companyExists = await context.Companies.AsNoTracking()
+                    .AnyAsync(c => c.Id == targetCompanyId && c.Status == Status.Active);
+                if (!companyExists)
+                {
+                    return await Result<long>.RecordNotFoundAsync("Company not found.");
+                }
+            }
+
             var exists = await context.Roles.AsNoTracking()
-                .AnyAsync(x => x.Status == Status.Active && x.Name.ToLower() == roleName.ToLower());
+                .AnyAsync(x => x.CompanyId == targetCompanyId && x.Status == Status.Active && x.Name.ToLower() == roleName.ToLower());
 
             if (exists)
             {
@@ -91,6 +112,7 @@ namespace RigidProAPI.Repositories
 
             var newEntity = new RoleEntity
             {
+                CompanyId = targetCompanyId,
                 Name = roleName,
                 Description = dto.Description?.Trim()
             };
@@ -124,7 +146,7 @@ namespace RigidProAPI.Repositories
             var roleName = dto.Name.Trim();
 
             var exists = await context.Roles.AsNoTracking()
-                .AnyAsync(x => x.Id != dto.Id && x.Status == Status.Active && x.Name.ToLower() == roleName.ToLower());
+                .AnyAsync(x => x.Id != dto.Id && x.CompanyId == entity.CompanyId && x.Status == Status.Active && x.Name.ToLower() == roleName.ToLower());
 
             if (exists)
             {

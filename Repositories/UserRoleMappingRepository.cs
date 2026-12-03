@@ -5,12 +5,14 @@ using RigidProAPI.Entities.Context;
 using RigidProAPI.Repositories.Interfaces;
 using RigidProAPI.Shared.Enum;
 using RigidProAPI.Shared.Infrastructure;
+using RigidProAPI.Shared.Services;
 
 namespace RigidProAPI.Repositories
 {
-    public class UserRoleMappingRepository(AppDbContext context) : IUserRoleMappingRepository
+    public class UserRoleMappingRepository(AppDbContext context, ICurrentUserService currentUserService) : IUserRoleMappingRepository
     {
         private readonly AppDbContext context = context;
+        private readonly ICurrentUserService currentUserService = currentUserService;
 
         public async Task<Result<PagedResult<UserRoleMappingResponseDto>>> GetAll(UserRoleMappingSearchDto searchDto)
         {
@@ -67,20 +69,39 @@ namespace RigidProAPI.Repositories
                 return await Result<long>.BadRequestAsync("Valid UserId and RoleId are required.");
             }
 
-            var userExists = await context.Users.AsNoTracking()
-                .AnyAsync(u => u.Id == dto.UserId && u.Status == Status.Active);
+            var user = await context.Users.AsNoTracking()
+                .Where(u => u.Id == dto.UserId && u.Status == Status.Active)
+                .Select(u => new { u.Id, u.CompanyId, u.IsSuperAdmin })
+                .FirstOrDefaultAsync();
 
-            if (!userExists)
+            if (user == null)
             {
                 return await Result<long>.RecordNotFoundAsync("User not found.");
             }
 
-            var roleExists = await context.Roles.AsNoTracking()
-                .AnyAsync(r => r.Id == dto.RoleId && r.Status == Status.Active);
+            if (user.IsSuperAdmin || !user.CompanyId.HasValue)
+            {
+                return await Result<long>.BadRequestAsync("SuperAdmin users cannot be assigned a company role.");
+            }
 
-            if (!roleExists)
+            var role = await context.Roles.AsNoTracking()
+                .Where(r => r.Id == dto.RoleId && r.Status == Status.Active)
+                .Select(r => new { r.Id, r.CompanyId })
+                .FirstOrDefaultAsync();
+
+            if (role == null)
             {
                 return await Result<long>.RecordNotFoundAsync("Role not found.");
+            }
+
+            if (user.CompanyId.Value != role.CompanyId)
+            {
+                return await Result<long>.BadRequestAsync("User and Role must belong to the same company.");
+            }
+
+            if (currentUserService.IsSuperAdmin && dto.CompanyId is > 0 && dto.CompanyId.Value != role.CompanyId)
+            {
+                return await Result<long>.BadRequestAsync("User and Role do not belong to the specified CompanyId.");
             }
 
             var mappingExists = await context.UserRoleMappings.AsNoTracking()
@@ -93,6 +114,7 @@ namespace RigidProAPI.Repositories
 
             var newEntity = new UserRoleMappingEntity
             {
+                CompanyId = role.CompanyId,
                 UserId = dto.UserId,
                 RoleId = dto.RoleId
             };
@@ -118,20 +140,34 @@ namespace RigidProAPI.Repositories
                 return await Result<UserRoleMappingResponseDto>.RecordNotFoundAsync("User role mapping not found.");
             }
 
-            var userExists = await context.Users.AsNoTracking()
-                .AnyAsync(u => u.Id == dto.UserId && u.Status == Status.Active);
+            var user = await context.Users.AsNoTracking()
+                .Where(u => u.Id == dto.UserId && u.Status == Status.Active)
+                .Select(u => new { u.Id, u.CompanyId, u.IsSuperAdmin })
+                .FirstOrDefaultAsync();
 
-            if (!userExists)
+            if (user == null)
             {
                 return await Result<UserRoleMappingResponseDto>.RecordNotFoundAsync("User not found.");
             }
 
-            var roleExists = await context.Roles.AsNoTracking()
-                .AnyAsync(r => r.Id == dto.RoleId && r.Status == Status.Active);
+            if (user.IsSuperAdmin || !user.CompanyId.HasValue)
+            {
+                return await Result<UserRoleMappingResponseDto>.BadRequestAsync("SuperAdmin users cannot be assigned a company role.");
+            }
 
-            if (!roleExists)
+            var role = await context.Roles.AsNoTracking()
+                .Where(r => r.Id == dto.RoleId && r.Status == Status.Active)
+                .Select(r => new { r.Id, r.CompanyId })
+                .FirstOrDefaultAsync();
+
+            if (role == null)
             {
                 return await Result<UserRoleMappingResponseDto>.RecordNotFoundAsync("Role not found.");
+            }
+
+            if (user.CompanyId.Value != role.CompanyId || role.CompanyId != entity.CompanyId)
+            {
+                return await Result<UserRoleMappingResponseDto>.BadRequestAsync("User, Role, and Mapping must belong to the same company.");
             }
 
             var mappingExists = await context.UserRoleMappings.AsNoTracking()

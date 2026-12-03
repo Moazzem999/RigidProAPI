@@ -24,15 +24,17 @@ namespace RigidProAPI.Entities.Context
 
             ConfigureTenantFilter<EmployeeEntity>(modelBuilder);
             ConfigureTenantFilter<LocationHistoryEntity>(modelBuilder);
-            ConfigureTenantFilter<UserEntity>(modelBuilder);
             ConfigureTenantFilter<RoleEntity>(modelBuilder);
             ConfigureTenantFilter<UserRoleMappingEntity>(modelBuilder);
             ConfigureTenantFilter<SecurityRolePermissionEntity>(modelBuilder);
 
+            modelBuilder.Entity<UserEntity>().HasQueryFilter(u =>
+                _currentUserService.IsSuperAdmin ||
+                (_currentUserService.CompanyId.HasValue && u.CompanyId == _currentUserService.CompanyId.Value));
+
             foreach (var fk in modelBuilder.Model.GetEntityTypes()
-                .Where(t => typeof(ITenantEntity).IsAssignableFrom(t.ClrType))
                 .SelectMany(t => t.GetForeignKeys())
-                .Where(fk => fk.Properties.Any(p => p.Name == nameof(ITenantEntity.CompanyId))))
+                .Where(fk => fk.PrincipalEntityType.ClrType == typeof(CompanyEntity)))
             {
                 fk.DeleteBehavior = DeleteBehavior.Restrict;
             }

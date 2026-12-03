@@ -25,7 +25,21 @@ namespace RigidProAPI.Entities.Context
                     entry.Entity.UpdatedOn = DateTime.Now;
                     entry.Entity.UpdatedBy = userId;
 
-                    if (entry.Entity is ITenantEntity tenantEntity && tenantEntity.CompanyId <= 0)
+                    if (entry.Entity is UserEntity userEntity)
+                    {
+                        if (!userEntity.IsSuperAdmin && (!userEntity.CompanyId.HasValue || userEntity.CompanyId.Value <= 0))
+                        {
+                            if (currentUserService.CompanyId is > 0)
+                            {
+                                userEntity.CompanyId = currentUserService.CompanyId.Value;
+                            }
+                            else
+                            {
+                                throw new InvalidOperationException("CompanyId is required when creating a non-SuperAdmin user.");
+                            }
+                        }
+                    }
+                    else if (entry.Entity is ITenantEntity tenantEntity && tenantEntity.CompanyId <= 0)
                     {
                         if (currentUserService.CompanyId is > 0)
                         {
@@ -50,6 +64,10 @@ namespace RigidProAPI.Entities.Context
                     if (entry.Entity is ITenantEntity)
                     {
                         entry.Property(nameof(ITenantEntity.CompanyId)).IsModified = false;
+                    }
+                    else if (entry.Entity is UserEntity)
+                    {
+                        entry.Property(nameof(UserEntity.CompanyId)).IsModified = false;
                     }
                 }
             }

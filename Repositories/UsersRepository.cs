@@ -206,12 +206,16 @@ namespace RigidProAPI.Repositories
             var claims = new List<Claim>
             {
                 new Claim("UserId", user.Id.ToString()),
-                new Claim("CompanyId", user.CompanyId.ToString()),
                 new Claim("IsSuperAdmin", user.IsSuperAdmin.ToString()),
                 new Claim(JwtRegisteredClaimNames.Email, user.Email),
                 new Claim(JwtRegisteredClaimNames.UniqueName, user.UserName ?? user.Name),
                 new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
             };
+
+            if (user.CompanyId.HasValue)
+            {
+                claims.Add(new Claim("CompanyId", user.CompanyId.Value.ToString()));
+            }
 
             if (roleId.HasValue)
             {
