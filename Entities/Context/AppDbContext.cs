@@ -28,6 +28,14 @@ namespace RigidProAPI.Entities.Context
             ConfigureTenantFilter<RoleEntity>(modelBuilder);
             ConfigureTenantFilter<UserRoleMappingEntity>(modelBuilder);
             ConfigureTenantFilter<SecurityRolePermissionEntity>(modelBuilder);
+
+            foreach (var fk in modelBuilder.Model.GetEntityTypes()
+                .Where(t => typeof(ITenantEntity).IsAssignableFrom(t.ClrType))
+                .SelectMany(t => t.GetForeignKeys())
+                .Where(fk => fk.Properties.Any(p => p.Name == nameof(ITenantEntity.CompanyId))))
+            {
+                fk.DeleteBehavior = DeleteBehavior.Restrict;
+            }
         }
 
         private void ConfigureTenantFilter<TEntity>(ModelBuilder modelBuilder) where TEntity : class, ITenantEntity

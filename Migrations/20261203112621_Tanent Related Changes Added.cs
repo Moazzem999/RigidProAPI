@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -113,13 +113,30 @@ namespace RigidProAPI.Migrations
                 table: "Employees",
                 column: "CompanyId");
 
+            migrationBuilder.Sql(@"
+                IF NOT EXISTS (SELECT 1 FROM [Companies] WHERE [Id] = 1)
+                BEGIN
+                    SET IDENTITY_INSERT [Companies] ON;
+                    INSERT INTO [Companies] ([Id], [Name], [CompanyCode], [Email], [CreatedOn], [UpdatedOn], [Status])
+                    VALUES (1, N'Default Company', N'DEFAULT', N'admin@default.local', GETDATE(), GETDATE(), 1);
+                    SET IDENTITY_INSERT [Companies] OFF;
+                END
+
+                UPDATE [Users] SET [CompanyId] = 1 WHERE [CompanyId] = 0;
+                UPDATE [UserRoleMappings] SET [CompanyId] = 1 WHERE [CompanyId] = 0;
+                UPDATE [SecurityRolePermissions] SET [CompanyId] = 1 WHERE [CompanyId] = 0;
+                UPDATE [Roles] SET [CompanyId] = 1 WHERE [CompanyId] = 0;
+                UPDATE [LocationHistories] SET [CompanyId] = 1 WHERE [CompanyId] = 0;
+                UPDATE [Employees] SET [CompanyId] = 1 WHERE [CompanyId] = 0;
+            ");
+
             migrationBuilder.AddForeignKey(
                 name: "FK_Employees_Companies_CompanyId",
                 table: "Employees",
                 column: "CompanyId",
                 principalTable: "Companies",
                 principalColumn: "Id",
-                onDelete: ReferentialAction.Cascade);
+                onDelete: ReferentialAction.Restrict);
 
             migrationBuilder.AddForeignKey(
                 name: "FK_LocationHistories_Companies_CompanyId",
@@ -127,7 +144,7 @@ namespace RigidProAPI.Migrations
                 column: "CompanyId",
                 principalTable: "Companies",
                 principalColumn: "Id",
-                onDelete: ReferentialAction.Cascade);
+                onDelete: ReferentialAction.Restrict);
 
             migrationBuilder.AddForeignKey(
                 name: "FK_Roles_Companies_CompanyId",
@@ -135,7 +152,7 @@ namespace RigidProAPI.Migrations
                 column: "CompanyId",
                 principalTable: "Companies",
                 principalColumn: "Id",
-                onDelete: ReferentialAction.Cascade);
+                onDelete: ReferentialAction.Restrict);
 
             migrationBuilder.AddForeignKey(
                 name: "FK_SecurityRolePermissions_Companies_CompanyId",
@@ -143,7 +160,7 @@ namespace RigidProAPI.Migrations
                 column: "CompanyId",
                 principalTable: "Companies",
                 principalColumn: "Id",
-                onDelete: ReferentialAction.Cascade);
+                onDelete: ReferentialAction.Restrict);
 
             migrationBuilder.AddForeignKey(
                 name: "FK_UserRoleMappings_Companies_CompanyId",
@@ -151,7 +168,7 @@ namespace RigidProAPI.Migrations
                 column: "CompanyId",
                 principalTable: "Companies",
                 principalColumn: "Id",
-                onDelete: ReferentialAction.Cascade);
+                onDelete: ReferentialAction.Restrict);
 
             migrationBuilder.AddForeignKey(
                 name: "FK_Users_Companies_CompanyId",
@@ -159,7 +176,7 @@ namespace RigidProAPI.Migrations
                 column: "CompanyId",
                 principalTable: "Companies",
                 principalColumn: "Id",
-                onDelete: ReferentialAction.Cascade);
+                onDelete: ReferentialAction.Restrict);
         }
 
         /// <inheritdoc />

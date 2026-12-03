@@ -495,7 +495,7 @@ namespace RigidProAPI.Migrations
                     b.HasOne("RigidProAPI.Entities.CompanyEntity", "Company")
                         .WithMany()
                         .HasForeignKey("CompanyId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Company");
@@ -506,7 +506,7 @@ namespace RigidProAPI.Migrations
                     b.HasOne("RigidProAPI.Entities.CompanyEntity", "Company")
                         .WithMany()
                         .HasForeignKey("CompanyId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("RigidProAPI.Entities.EmployeeEntity", "Employee")
@@ -525,7 +525,7 @@ namespace RigidProAPI.Migrations
                     b.HasOne("RigidProAPI.Entities.CompanyEntity", "Company")
                         .WithMany()
                         .HasForeignKey("CompanyId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Company");
@@ -545,7 +545,7 @@ namespace RigidProAPI.Migrations
                     b.HasOne("RigidProAPI.Entities.CompanyEntity", "Company")
                         .WithMany()
                         .HasForeignKey("CompanyId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("RigidProAPI.Entities.RoleEntity", "Role")
@@ -572,7 +572,7 @@ namespace RigidProAPI.Migrations
                     b.HasOne("RigidProAPI.Entities.CompanyEntity", "Company")
                         .WithMany()
                         .HasForeignKey("CompanyId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("RigidProAPI.Entities.EmployeeEntity", "Employee")
@@ -589,7 +589,7 @@ namespace RigidProAPI.Migrations
                     b.HasOne("RigidProAPI.Entities.CompanyEntity", "Company")
                         .WithMany()
                         .HasForeignKey("CompanyId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("RigidProAPI.Entities.RoleEntity", "Role")
