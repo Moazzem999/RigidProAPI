@@ -35,14 +35,14 @@ namespace RigidProAPI.Controllers
 
         [AllowAnonymous]
         [HttpPost]
-        public async Task<IActionResult> Post([FromBody] CompanyRequestDto dto)
+        public async Task<IActionResult> Post([FromForm] CompanyRequestDto dto)
         {
             var result = await companyService.Create(dto);
             return Ok(result);
         }
 
         [HttpPut]
-        public async Task<IActionResult> Put([FromBody] CompanyRequestDto dto)
+        public async Task<IActionResult> Put([FromForm] CompanyRequestDto dto)
         {
             var result = await companyService.Update(dto);
             return Ok(result);

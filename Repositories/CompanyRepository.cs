@@ -11,10 +11,11 @@ using RigidProAPI.Shared.Utilities;
 
 namespace RigidProAPI.Repositories
 {
-    public class CompanyRepository(AppDbContext context, ICurrentUserService currentUserService) : ICompanyRepository
+    public class CompanyRepository(AppDbContext context, ICurrentUserService currentUserService, IWebHostEnvironment environment) : ICompanyRepository
     {
         private readonly AppDbContext context = context;
         private readonly ICurrentUserService currentUserService = currentUserService;
+        private readonly IWebHostEnvironment environment = environment;
 
         public async Task<Result<PagedResult<CompanyResponseDto>>> GetAll(CompanySearchDto searchDto)
         {
@@ -96,6 +97,9 @@ namespace RigidProAPI.Repositories
 
         public async Task<Result<long>> Create(CompanyRequestDto dto)
         {
+            const long maxFileSize = 300 * 1024; // 300 KB
+            string[] allowedFileTypes = [".jpg", ".jpeg", ".png"];
+
             if (dto == null)
                 return await Result<long>.BadRequestAsync("Invalid request data.");
 
@@ -112,6 +116,17 @@ namespace RigidProAPI.Repositories
 
                 if (codeExists)
                     return await Result<long>.BadRequestAsync("Company code already exists.");
+            }
+
+            if (dto.Logo != null)
+            {
+                var fileType = Path.GetExtension(dto.Logo.FileName).ToLower();
+
+                if (dto.Logo.Length > maxFileSize)
+                    return await Result<long>.BadRequestAsync("Logo size must be less than 300 KB.");
+
+                if (string.IsNullOrEmpty(fileType) || !allowedFileTypes.Contains(fileType))
+                    return await Result<long>.BadRequestAsync("Invalid file type. Allowed types: .jpg, .jpeg, .png");
             }
 
             bool createAdminUser = !string.IsNullOrWhiteSpace(dto.AdminUserName) || !string.IsNullOrWhiteSpace(dto.AdminPassword);
@@ -140,6 +155,12 @@ namespace RigidProAPI.Repositories
                 }
             }
 
+            string? logoPath = null;
+            if (dto.Logo != null)
+            {
+                logoPath = await Helper.SaveImage(environment.ContentRootPath, dto.Logo, "Companies");
+            }
+
             await using var transaction = await context.Database.BeginTransactionAsync();
             try
             {
@@ -149,7 +170,8 @@ namespace RigidProAPI.Repositories
                     CompanyCode = string.IsNullOrWhiteSpace(dto.CompanyCode) ? null : dto.CompanyCode.Trim(),
                     Email = dto.Email.Trim(),
                     Phone = dto.Phone?.Trim(),
-                    Address = dto.Address?.Trim()
+                    Address = dto.Address?.Trim(),
+                    LogoPath = logoPath
                 };
 
                 context.Companies.Add(company);
@@ -222,12 +244,19 @@ namespace RigidProAPI.Repositories
             catch
             {
                 await transaction.RollbackAsync();
+                if (!string.IsNullOrEmpty(logoPath))
+                {
+                    Helper.DeleteImage(environment.ContentRootPath, logoPath);
+                }
                 throw;
             }
         }
 
         public async Task<Result<CompanyResponseDto>> Update(CompanyRequestDto dto)
         {
+            const long maxFileSize = 300 * 1024; // 300 KB
+            string[] allowedFileTypes = [".jpg", ".jpeg", ".png"];
+
             if (dto == null || dto.Id <= 0)
                 return await Result<CompanyResponseDto>.BadRequestAsync("Invalid request data.");
 
@@ -255,6 +284,24 @@ namespace RigidProAPI.Repositories
                     return await Result<CompanyResponseDto>.BadRequestAsync("Company code already exists.");
             }
 
+            if (dto.Logo != null)
+            {
+                var fileType = Path.GetExtension(dto.Logo.FileName).ToLower();
+
+                if (dto.Logo.Length > maxFileSize)
+                    return await Result<CompanyResponseDto>.BadRequestAsync("Logo size must be less than 300 KB.");
+
+                if (string.IsNullOrEmpty(fileType) || !allowedFileTypes.Contains(fileType))
+                    return await Result<CompanyResponseDto>.BadRequestAsync("Invalid file type. Allowed types: .jpg, .jpeg, .png");
+
+                if (!string.IsNullOrEmpty(entity.LogoPath))
+                {
+                    Helper.DeleteImage(environment.ContentRootPath, entity.LogoPath);
+                }
+
+                entity.LogoPath = await Helper.SaveImage(environment.ContentRootPath, dto.Logo, "Companies");
+            }
+
             entity.Name = dto.Name.Trim();
             entity.CompanyCode = string.IsNullOrWhiteSpace(dto.CompanyCode) ? null : dto.CompanyCode.Trim();
             entity.Email = dto.Email.Trim();
@@ -278,6 +325,12 @@ namespace RigidProAPI.Repositories
             if (entity == null)
                 return await Result<bool>.RecordNotFoundAsync("Company not found.");
 
+            if (!string.IsNullOrEmpty(entity.LogoPath))
+            {
+                Helper.DeleteImage(environment.ContentRootPath, entity.LogoPath);
+            }
+
+            entity.LogoPath = null;
             entity.Status = Status.Deleted;
             context.Companies.Update(entity);
             await context.SaveChangesAsync();

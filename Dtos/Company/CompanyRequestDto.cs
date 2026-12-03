@@ -8,6 +8,7 @@ namespace RigidProAPI.Dtos.Company
         public string Email { get; set; } = string.Empty;
         public string? Phone { get; set; }
         public string? Address { get; set; }
+        public IFormFile? Logo { get; set; }
 
         // Optional initial Company Admin account for onboarding
         public string? AdminName { get; set; }
