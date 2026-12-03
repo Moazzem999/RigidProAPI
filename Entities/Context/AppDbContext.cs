@@ -30,7 +30,7 @@ namespace RigidProAPI.Entities.Context
 
             modelBuilder.Entity<UserEntity>().HasQueryFilter(u =>
                 _currentUserService.IsSuperAdmin ||
-                (_currentUserService.CompanyId.HasValue && u.CompanyId == _currentUserService.CompanyId.Value));
+                (_currentUserService.CompanyId != null && u.CompanyId == _currentUserService.CompanyId));
 
             foreach (var fk in modelBuilder.Model.GetEntityTypes()
                 .SelectMany(t => t.GetForeignKeys())
@@ -44,7 +44,7 @@ namespace RigidProAPI.Entities.Context
         {
             modelBuilder.Entity<TEntity>().HasQueryFilter(e =>
                 _currentUserService.IsSuperAdmin ||
-                (_currentUserService.CompanyId.HasValue && e.CompanyId == _currentUserService.CompanyId.Value));
+                (_currentUserService.CompanyId != null && e.CompanyId == _currentUserService.CompanyId));
         }
     }
 }
