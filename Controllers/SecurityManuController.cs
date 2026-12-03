@@ -2,15 +2,17 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RigidProAPI.Dtos.SecurityManu;
 using RigidProAPI.Services.Interfaces;
+using RigidProAPI.Shared.Services;
 
 namespace RigidProAPI.Controllers
 {
     [Authorize]
     [Route("api/[controller]")]
     [ApiController]
-    public class SecurityManuController(ISecurityManuService securityManuService) : ControllerBase
+    public class SecurityManuController(ISecurityManuService securityManuService, ICurrentUserService currentUserService) : ControllerBase
     {
         private readonly ISecurityManuService securityManuService = securityManuService;
+        private readonly ICurrentUserService currentUserService = currentUserService;
 
         [HttpGet("GetAll")]
         public async Task<IActionResult> GetAll([FromQuery] SecurityManuSearchDto searchDto)
@@ -43,6 +45,9 @@ namespace RigidProAPI.Controllers
         [HttpPost]
         public async Task<IActionResult> Post([FromBody] SecurityManuRequestDto dto)
         {
+            if (!currentUserService.IsSuperAdmin)
+                return Forbid();
+
             var result = await securityManuService.Create(dto);
             return Ok(result);
         }
@@ -50,6 +55,9 @@ namespace RigidProAPI.Controllers
         [HttpPut]
         public async Task<IActionResult> Put([FromBody] SecurityManuRequestDto dto)
         {
+            if (!currentUserService.IsSuperAdmin)
+                return Forbid();
+
             var result = await securityManuService.Update(dto);
             return Ok(result);
         }
@@ -57,6 +65,9 @@ namespace RigidProAPI.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(long id)
         {
+            if (!currentUserService.IsSuperAdmin)
+                return Forbid();
+
             var result = await securityManuService.Delete(id);
             return Ok(result);
         }

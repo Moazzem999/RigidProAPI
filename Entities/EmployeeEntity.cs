@@ -6,8 +6,10 @@ using RigidProAPI.Shared.Enum;
 namespace RigidProAPI.Entities
 {
     [Table("Employees")]
-    public class EmployeeEntity : BaseEntity
+    public class EmployeeEntity : BaseEntity, ITenantEntity
     {
+        public long CompanyId { get; set; }
+
         [MaxLength(150)]
         public string Name { get; set; } = string.Empty;
 
@@ -51,6 +53,9 @@ namespace RigidProAPI.Entities
         public string? NidImagePath { get; set; }
 
         // Navigation Property
+        [ForeignKey(nameof(CompanyId))]
+        public virtual CompanyEntity? Company { get; set; }
+
         public virtual UserEntity? User { get; set; }
     }
 }

@@ -8,5 +8,8 @@ namespace RigidProAPI.Dtos.User
         public long? RoleId { get; set; }
         public string? RoleName { get; set; }
         public long? EmployeeId { get; set; }
+        public long CompanyId { get; set; }
+        public string? CompanyName { get; set; }
+        public bool IsSuperAdmin { get; set; }
     }
 }

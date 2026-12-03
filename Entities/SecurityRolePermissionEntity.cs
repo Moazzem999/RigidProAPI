@@ -4,8 +4,9 @@ using RigidProAPI.Entities.Common;
 namespace RigidProAPI.Entities
 {
     [Table("SecurityRolePermissions")]
-    public class SecurityRolePermissionEntity : BaseEntity
+    public class SecurityRolePermissionEntity : BaseEntity, ITenantEntity
     {
+        public long CompanyId { get; set; }
         public long RoleId { get; set; }
         public long SecurityManuId { get; set; }
 
@@ -16,6 +17,9 @@ namespace RigidProAPI.Entities
         public bool IsReport { get; set; }
 
         // Navigation Properties
+        [ForeignKey(nameof(CompanyId))]
+        public virtual CompanyEntity? Company { get; set; }
+
         [ForeignKey(nameof(RoleId))]
         public virtual RoleEntity Role { get; set; } = null!;
 

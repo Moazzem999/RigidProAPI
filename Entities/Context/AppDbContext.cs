@@ -1,3 +1,4 @@
+using RigidProAPI.Entities.Common;
 using RigidProAPI.Shared.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -6,6 +7,9 @@ namespace RigidProAPI.Entities.Context
     public class AppDbContext(DbContextOptions<AppDbContext> options,
     ICurrentUserService currentUserService) : BaseDbContext(options, currentUserService)
     {
+        private readonly ICurrentUserService _currentUserService = currentUserService;
+
+        public DbSet<CompanyEntity> Companies { get; set; }
         public DbSet<UserEntity> Users { get; set; }
         public DbSet<RoleEntity> Roles { get; set; }
         public DbSet<UserRoleMappingEntity> UserRoleMappings { get; set; }
@@ -13,5 +17,24 @@ namespace RigidProAPI.Entities.Context
         public DbSet<SecurityRolePermissionEntity> SecurityRolePermissions { get; set; }
         public DbSet<EmployeeEntity> Employees { get; set; }
         public DbSet<LocationHistoryEntity> LocationHistories { get; set; }
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+
+            ConfigureTenantFilter<EmployeeEntity>(modelBuilder);
+            ConfigureTenantFilter<LocationHistoryEntity>(modelBuilder);
+            ConfigureTenantFilter<UserEntity>(modelBuilder);
+            ConfigureTenantFilter<RoleEntity>(modelBuilder);
+            ConfigureTenantFilter<UserRoleMappingEntity>(modelBuilder);
+            ConfigureTenantFilter<SecurityRolePermissionEntity>(modelBuilder);
+        }
+
+        private void ConfigureTenantFilter<TEntity>(ModelBuilder modelBuilder) where TEntity : class, ITenantEntity
+        {
+            modelBuilder.Entity<TEntity>().HasQueryFilter(e =>
+                _currentUserService.IsSuperAdmin ||
+                (_currentUserService.CompanyId.HasValue && e.CompanyId == _currentUserService.CompanyId.Value));
+        }
     }
 }

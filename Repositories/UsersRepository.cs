@@ -76,7 +76,7 @@ namespace RigidProAPI.Repositories
             if (isValidEmail == false)
                 return await Result<long>.BadRequestAsync($"Please provide valid email address.");
 
-            var existingUser = await context.Users.AsNoTracking()
+            var existingUser = await context.Users.IgnoreQueryFilters().AsNoTracking()
                 .Where(x => x.UserName == dto.UserName || x.Email == dto.Email)
                 .Select(x => new { x.UserName, x.Email })
                 .FirstOrDefaultAsync();
@@ -90,11 +90,27 @@ namespace RigidProAPI.Repositories
                     return await Result<long>.BadRequestAsync("Email already taken.");
             }
 
+            long targetCompanyId = currentUserService.IsSuperAdmin && dto.CompanyId is > 0
+                ? dto.CompanyId.Value
+                : currentUserService.CompanyId ?? 0;
+
+            if (targetCompanyId <= 0)
+                return await Result<long>.BadRequestAsync("CompanyId is required.");
+
+            if (dto.EmployeeId.HasValue && dto.EmployeeId.Value > 0)
+            {
+                var employeeExists = await context.Employees.IgnoreQueryFilters().AsNoTracking()
+                    .AnyAsync(x => x.Id == dto.EmployeeId.Value && x.CompanyId == targetCompanyId && x.Status == Status.Active);
+                if (!employeeExists)
+                    return await Result<long>.BadRequestAsync("Employee not found in this company.");
+            }
+
             // BCrypt.HashPassword generates a random salt and incorporates it into the hash string
             string passwordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password);
 
             var newEntity = new UserEntity
             {
+                CompanyId = targetCompanyId,
                 Name = dto.Name,
                 Email = dto.Email,
                 UserName = dto.UserName,
@@ -119,6 +135,8 @@ namespace RigidProAPI.Repositories
             var users = data.Select(x => new UserDto
             {
                 Id = x.Id,
+                CompanyId = x.CompanyId,
+                IsSuperAdmin = x.IsSuperAdmin,
                 Name = x.Name,
                 Email = x.Email,
                 UserName = x.UserName,
@@ -136,6 +154,8 @@ namespace RigidProAPI.Repositories
         public async Task<Result<LoginResponseDto>> Login(LoginRequestDto dto)
         {
             var user = await context.Users
+                .IgnoreQueryFilters()
+                .Include(u => u.Company)
                 .Include(u => u.UserRoleMappings.Where(m => m.Status == Status.Active))
                     .ThenInclude(m => m.Role)
                 .FirstOrDefaultAsync(u => (u.UserName == dto.UserName || u.Email == dto.UserName) && u.Status == Status.Active);
@@ -143,8 +163,11 @@ namespace RigidProAPI.Repositories
             if (user == null || !Helper.VerifyPassword(dto.Password, user.Password))
                 return await Result<LoginResponseDto>.ErrorAsync($"Please provide valid credentials.", (int)HttpStatusCode.Unauthorized);
 
+            if (!user.IsSuperAdmin && (user.Company == null || user.Company.Status != Status.Active))
+                return await Result<LoginResponseDto>.ErrorAsync($"Company account is inactive.", (int)HttpStatusCode.Unauthorized);
+
             var activeRole = user.UserRoleMappings
-                .Where(m => m.Role != null && m.Role.Status == Status.Active)
+                .Where(m => m.CompanyId == user.CompanyId && m.Role != null && m.Role.Status == Status.Active)
                 .Select(m => m.Role)
                 .FirstOrDefault();
 
@@ -165,7 +188,10 @@ namespace RigidProAPI.Repositories
                     Email = user.Email,
                     RoleId = roleId,
                     RoleName = roleName,
-                    EmployeeId = user.EmployeeId
+                    EmployeeId = user.EmployeeId,
+                    CompanyId = user.CompanyId,
+                    CompanyName = user.Company?.Name,
+                    IsSuperAdmin = user.IsSuperAdmin
                 }
             };
 
@@ -180,6 +206,8 @@ namespace RigidProAPI.Repositories
             var claims = new List<Claim>
             {
                 new Claim("UserId", user.Id.ToString()),
+                new Claim("CompanyId", user.CompanyId.ToString()),
+                new Claim("IsSuperAdmin", user.IsSuperAdmin.ToString()),
                 new Claim(JwtRegisteredClaimNames.Email, user.Email),
                 new Claim(JwtRegisteredClaimNames.UniqueName, user.UserName ?? user.Name),
                 new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())

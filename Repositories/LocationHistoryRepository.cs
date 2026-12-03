@@ -89,19 +89,24 @@ namespace RigidProAPI.Repositories
                 return await Result<long>.BadRequestAsync("Employee is required.");
             }
 
-            var employeeExists = await context.Employees
-                .AnyAsync(x => x.Id == dto.EmployeeId 
-                && x.DateOfBirth == dto.DateOfBirth 
-                && x.Mobile == dto.Mobile 
-                && x.Status == Status.Active);
+            var employee = await context.Employees
+                .IgnoreQueryFilters()
+                .AsNoTracking()
+                .Where(x => x.Id == dto.EmployeeId
+                    && x.DateOfBirth == dto.DateOfBirth
+                    && x.Mobile == dto.Mobile
+                    && x.Status == Status.Active)
+                .Select(x => new { x.Id, x.CompanyId })
+                .FirstOrDefaultAsync();
 
-            if (!employeeExists)
+            if (employee == null)
             {
                 return await Result<long>.BadRequestAsync("Employee not found.");
             }
 
             var newEntity = new LocationHistoryEntity
             {
+                CompanyId = employee.CompanyId,
                 EmployeeId = dto.EmployeeId,
                 Latitude = dto.Latitude,
                 Longitude = dto.Longitude,

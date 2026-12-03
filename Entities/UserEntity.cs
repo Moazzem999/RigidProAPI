@@ -4,8 +4,10 @@ using System.ComponentModel.DataAnnotations.Schema;
 namespace RigidProAPI.Entities
 {
     [Table("Users")]
-    public class UserEntity : BaseEntity
+    public class UserEntity : BaseEntity, ITenantEntity
     {
+        public long CompanyId { get; set; }
+        public bool IsSuperAdmin { get; set; }
         public string Name { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
         public string? UserName { get; set; }
@@ -13,6 +15,9 @@ namespace RigidProAPI.Entities
         public long? EmployeeId { get; set; }
 
         // Navigation Properties
+        [ForeignKey(nameof(CompanyId))]
+        public virtual CompanyEntity? Company { get; set; }
+
         [ForeignKey(nameof(EmployeeId))]
         public virtual EmployeeEntity? Employee { get; set; }
 

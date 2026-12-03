@@ -43,6 +43,8 @@ namespace RigidProAPI.Shared.Services
         public long? RoleId => GetNullableLongClaim("RoleId");
         public string? RoleName => GetClaimValue("RoleName");
         public long? EmployeeId => GetNullableLongClaim("EmployeeId");
+        public long? CompanyId => GetNullableLongClaim("CompanyId");
+        public bool IsSuperAdmin => bool.TryParse(GetClaimValue("IsSuperAdmin"), out var isSuperAdmin) && isSuperAdmin;
 
     }
 
@@ -52,5 +54,7 @@ namespace RigidProAPI.Shared.Services
         public long? RoleId { get; }
         public string? RoleName { get; }
         public long? EmployeeId { get; }
+        public long? CompanyId { get; }
+        public bool IsSuperAdmin { get; }
     }
 }

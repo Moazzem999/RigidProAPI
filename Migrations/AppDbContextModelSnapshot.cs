@@ -22,6 +22,60 @@ namespace RigidProAPI.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("RigidProAPI.Entities.CompanyEntity", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("CompanyCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<long?>("CreatedBy")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("LogoPath")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<long?>("UpdatedBy")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Companies");
+                });
+
             modelBuilder.Entity("RigidProAPI.Entities.EmployeeEntity", b =>
                 {
                     b.Property<long>("Id")
@@ -34,6 +88,9 @@ namespace RigidProAPI.Migrations
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<long>("CompanyId")
+                        .HasColumnType("bigint");
 
                     b.Property<long?>("CreatedBy")
                         .HasColumnType("bigint");
@@ -115,6 +172,8 @@ namespace RigidProAPI.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CompanyId");
+
                     b.ToTable("Employees");
                 });
 
@@ -131,6 +190,9 @@ namespace RigidProAPI.Migrations
 
                     b.Property<int?>("BatteryPercentage")
                         .HasColumnType("int");
+
+                    b.Property<long>("CompanyId")
+                        .HasColumnType("bigint");
 
                     b.Property<long?>("CreatedBy")
                         .HasColumnType("bigint");
@@ -164,6 +226,8 @@ namespace RigidProAPI.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CompanyId");
+
                     b.HasIndex("EmployeeId");
 
                     b.ToTable("LocationHistories");
@@ -176,6 +240,9 @@ namespace RigidProAPI.Migrations
                         .HasColumnType("bigint");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("CompanyId")
+                        .HasColumnType("bigint");
 
                     b.Property<long?>("CreatedBy")
                         .HasColumnType("bigint");
@@ -202,6 +269,8 @@ namespace RigidProAPI.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CompanyId");
 
                     b.ToTable("Roles");
                 });
@@ -271,6 +340,9 @@ namespace RigidProAPI.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
+                    b.Property<long>("CompanyId")
+                        .HasColumnType("bigint");
+
                     b.Property<long?>("CreatedBy")
                         .HasColumnType("bigint");
 
@@ -309,6 +381,8 @@ namespace RigidProAPI.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CompanyId");
+
                     b.HasIndex("RoleId");
 
                     b.HasIndex("SecurityManuId");
@@ -324,6 +398,9 @@ namespace RigidProAPI.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
+                    b.Property<long>("CompanyId")
+                        .HasColumnType("bigint");
+
                     b.Property<long?>("CreatedBy")
                         .HasColumnType("bigint");
 
@@ -336,6 +413,9 @@ namespace RigidProAPI.Migrations
 
                     b.Property<long?>("EmployeeId")
                         .HasColumnType("bigint");
+
+                    b.Property<bool>("IsSuperAdmin")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -358,6 +438,8 @@ namespace RigidProAPI.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CompanyId");
+
                     b.HasIndex("EmployeeId")
                         .IsUnique()
                         .HasFilter("[EmployeeId] IS NOT NULL");
@@ -372,6 +454,9 @@ namespace RigidProAPI.Migrations
                         .HasColumnType("bigint");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("CompanyId")
+                        .HasColumnType("bigint");
 
                     b.Property<long?>("CreatedBy")
                         .HasColumnType("bigint");
@@ -396,6 +481,8 @@ namespace RigidProAPI.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CompanyId");
+
                     b.HasIndex("RoleId");
 
                     b.HasIndex("UserId");
@@ -403,15 +490,45 @@ namespace RigidProAPI.Migrations
                     b.ToTable("UserRoleMappings");
                 });
 
+            modelBuilder.Entity("RigidProAPI.Entities.EmployeeEntity", b =>
+                {
+                    b.HasOne("RigidProAPI.Entities.CompanyEntity", "Company")
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Company");
+                });
+
             modelBuilder.Entity("RigidProAPI.Entities.LocationHistoryEntity", b =>
                 {
+                    b.HasOne("RigidProAPI.Entities.CompanyEntity", "Company")
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("RigidProAPI.Entities.EmployeeEntity", "Employee")
                         .WithMany()
                         .HasForeignKey("EmployeeId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.Navigation("Company");
+
                     b.Navigation("Employee");
+                });
+
+            modelBuilder.Entity("RigidProAPI.Entities.RoleEntity", b =>
+                {
+                    b.HasOne("RigidProAPI.Entities.CompanyEntity", "Company")
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Company");
                 });
 
             modelBuilder.Entity("RigidProAPI.Entities.SecurityManuEntity", b =>
@@ -425,6 +542,12 @@ namespace RigidProAPI.Migrations
 
             modelBuilder.Entity("RigidProAPI.Entities.SecurityRolePermissionEntity", b =>
                 {
+                    b.HasOne("RigidProAPI.Entities.CompanyEntity", "Company")
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("RigidProAPI.Entities.RoleEntity", "Role")
                         .WithMany("RolePermissions")
                         .HasForeignKey("RoleId")
@@ -437,6 +560,8 @@ namespace RigidProAPI.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.Navigation("Company");
+
                     b.Navigation("Role");
 
                     b.Navigation("SecurityManu");
@@ -444,15 +569,29 @@ namespace RigidProAPI.Migrations
 
             modelBuilder.Entity("RigidProAPI.Entities.UserEntity", b =>
                 {
+                    b.HasOne("RigidProAPI.Entities.CompanyEntity", "Company")
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("RigidProAPI.Entities.EmployeeEntity", "Employee")
                         .WithOne("User")
                         .HasForeignKey("RigidProAPI.Entities.UserEntity", "EmployeeId");
+
+                    b.Navigation("Company");
 
                     b.Navigation("Employee");
                 });
 
             modelBuilder.Entity("RigidProAPI.Entities.UserRoleMappingEntity", b =>
                 {
+                    b.HasOne("RigidProAPI.Entities.CompanyEntity", "Company")
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("RigidProAPI.Entities.RoleEntity", "Role")
                         .WithMany("UserRoleMappings")
                         .HasForeignKey("RoleId")
@@ -464,6 +603,8 @@ namespace RigidProAPI.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Company");
 
                     b.Navigation("Role");
 

@@ -1,11 +1,12 @@
-﻿using System.ComponentModel.DataAnnotations.Schema;
+using System.ComponentModel.DataAnnotations.Schema;
 using RigidProAPI.Entities.Common;
 
 namespace RigidProAPI.Entities
 {
     [Table("LocationHistories")]
-    public class LocationHistoryEntity : BaseEntity
+    public class LocationHistoryEntity : BaseEntity, ITenantEntity
     {
+        public long CompanyId { get; set; }
         public long EmployeeId { get; set; }
 
         [Column(TypeName = "decimal(9,6)")]
@@ -22,6 +23,9 @@ namespace RigidProAPI.Entities
         public int? BatteryPercentage { get; set; }
         public DateTime RecordedAt { get; set; }
 
+
+        [ForeignKey(nameof(CompanyId))]
+        public virtual CompanyEntity? Company { get; set; }
 
         [ForeignKey(nameof(EmployeeId))]
         public EmployeeEntity? Employee { get; set; }
