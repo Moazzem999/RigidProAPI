@@ -33,7 +33,6 @@ namespace RigidProAPI.Controllers
             return Ok(result);
         }
 
-        [AllowAnonymous]
         [HttpPost]
         public async Task<IActionResult> Post([FromForm] CompanyRequestDto dto)
         {
