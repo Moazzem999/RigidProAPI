@@ -26,6 +26,7 @@ namespace RigidProAPI.Controllers
             return Ok(result);
         }
 
+        [AllowAnonymous]
         [HttpGet("GetAllSecurityManus")]
         public async Task<IActionResult> GetAllSecurityManus()
         {

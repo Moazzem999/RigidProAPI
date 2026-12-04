@@ -19,6 +19,7 @@ namespace RigidProAPI.Controllers
             return Ok(result);
         }
 
+        [AllowAnonymous]
         [HttpGet("GetAll/{companyId}/{roleId}")]
         public async Task<IActionResult> GetAll(long companyId, long roleId)
         {
