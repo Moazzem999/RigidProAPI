@@ -161,6 +161,7 @@ namespace RigidProAPI.Repositories
 
             var data = await context.Users.AsNoTracking()
                 .Where(x => x.Status == Status.Active && x.CompanyId == companyId)
+                .OrderByDescending(x => x.Id)
                 .ToListAsync();
 
             var users = data.Select(x => new UserDto
