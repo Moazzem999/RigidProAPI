@@ -16,13 +16,18 @@ namespace RigidProAPI.Repositories
 
         public async Task<Result<PagedResult<UserRoleMappingResponseDto>>> GetAll(UserRoleMappingSearchDto searchDto)
         {
+            if (searchDto.CompanyId <= 0)
+            {
+                return await Result<PagedResult<UserRoleMappingResponseDto>>.BadRequestAsync("Valid CompanyId is required.");
+            }
+
             var pageNumber = searchDto.PageNumber < 1 ? 1 : searchDto.PageNumber;
             var pageSize = searchDto.PageSize < 1 ? 10 : searchDto.PageSize;
 
             var query = context.UserRoleMappings.AsNoTracking()
                 .Include(x => x.User)
                 .Include(x => x.Role)
-                .Where(x => x.Status == Status.Active);
+                .Where(x => x.Status == Status.Active && x.CompanyId == searchDto.CompanyId);
 
             if (!string.IsNullOrWhiteSpace(searchDto.SearchTerm))
             {
