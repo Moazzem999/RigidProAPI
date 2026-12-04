@@ -11,9 +11,9 @@ namespace RigidProAPI.Controllers
     public class UsersController(IUsersService userService) : ControllerBase
     {
         [HttpGet("GetAllUsers")]
-        public async Task<IActionResult> GetAllUsers()
+        public async Task<IActionResult> GetAllUsers([FromQuery] UserSearchDto searchDto)
         {
-            var result = await userService.GetAllUsers();
+            var result = await userService.GetAllUsers(searchDto);
             return Ok(result);
         }
 
@@ -29,6 +29,20 @@ namespace RigidProAPI.Controllers
         {
             var data = await userService.Create(dto);
             return Ok(data);
+        }
+
+        [HttpPut]
+        public async Task<IActionResult> Put([FromBody] UserRequestDto dto)
+        {
+            var result = await userService.Update(dto);
+            return Ok(result);
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> Delete(long id)
+        {
+            var result = await userService.Delete(id);
+            return Ok(result);
         }
 
         [HttpPost("ChangePassword")]

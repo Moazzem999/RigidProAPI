@@ -127,12 +127,126 @@ namespace RigidProAPI.Repositories
             return await Result<long>.SuccessAsync($"User successfully created.", newEntity.Id);
         }
 
-        public async Task<Result<List<UserDto>>> GetAllUsers()
+        public async Task<Result<UserDto>> Update(UserRequestDto dto)
         {
-            var data = await context.Users.AsNoTracking()
-                .Where(x => x.Status == Status.Active).ToListAsync();
+            if (dto is null || dto.Id <= 0)
+                return await Result<UserDto>.BadRequestAsync("Invalid request.");
 
-            var users = data.Select(x => new UserDto
+            if (string.IsNullOrWhiteSpace(dto.UserName) || string.IsNullOrWhiteSpace(dto.Name))
+                return await Result<UserDto>.BadRequestAsync("Name and UserName cannot be empty.");
+
+            if (!Helper.IsValidEmail(dto.Email))
+                return await Result<UserDto>.BadRequestAsync("Please provide valid email address.");
+
+            var entity = await context.Users
+                .FirstOrDefaultAsync(x => x.Id == dto.Id && x.Status == Status.Active);
+
+            if (entity == null)
+                return await Result<UserDto>.RecordNotFoundAsync("User not found.");
+
+            if (!currentUserService.IsSuperAdmin && currentUserService.CompanyId != entity.CompanyId)
+                return await Result<UserDto>.ErrorAsync("You are not authorized to update users of another company.", (int)HttpStatusCode.Forbidden);
+
+            var existingUser = await context.Users.IgnoreQueryFilters().AsNoTracking()
+                .Where(x => x.Id != dto.Id && (x.UserName == dto.UserName || x.Email == dto.Email))
+                .Select(x => new { x.UserName, x.Email })
+                .FirstOrDefaultAsync();
+
+            if (existingUser != null)
+            {
+                if (existingUser.UserName == dto.UserName)
+                    return await Result<UserDto>.BadRequestAsync("Username already taken.");
+
+                if (existingUser.Email == dto.Email)
+                    return await Result<UserDto>.BadRequestAsync("Email already taken.");
+            }
+
+            if (dto.EmployeeId.HasValue && dto.EmployeeId.Value > 0)
+            {
+                var employeeExists = await context.Employees.IgnoreQueryFilters().AsNoTracking()
+                    .AnyAsync(x => x.Id == dto.EmployeeId.Value && x.CompanyId == entity.CompanyId && x.Status == Status.Active);
+                if (!employeeExists)
+                    return await Result<UserDto>.BadRequestAsync("Employee not found in this company.");
+            }
+
+            entity.Name = dto.Name.Trim();
+            entity.Email = dto.Email.Trim();
+            entity.UserName = dto.UserName.Trim();
+            entity.EmployeeId = dto.EmployeeId;
+            entity.UpdatedOn = DateTime.Now;
+
+            if (!string.IsNullOrWhiteSpace(dto.Password))
+            {
+                entity.Password = BCrypt.Net.BCrypt.HashPassword(dto.Password);
+            }
+
+            context.Users.Update(entity);
+            await context.SaveChangesAsync();
+
+            return await Result<UserDto>.SuccessAsync("User successfully updated.", MapToDto(entity));
+        }
+
+        public async Task<Result<bool>> Delete(long id)
+        {
+            var entity = await context.Users
+                .FirstOrDefaultAsync(x => x.Id == id && x.Status == Status.Active);
+
+            if (entity == null)
+                return await Result<bool>.RecordNotFoundAsync("User not found.");
+
+            if (!currentUserService.IsSuperAdmin && currentUserService.CompanyId != entity.CompanyId)
+                return await Result<bool>.ErrorAsync("You are not authorized to delete users of another company.", (int)HttpStatusCode.Forbidden);
+
+            entity.Status = Status.Deleted;
+            entity.UpdatedOn = DateTime.Now;
+
+            context.Users.Update(entity);
+            await context.SaveChangesAsync();
+
+            return await Result<bool>.SuccessAsync("User successfully deleted.", true);
+        }
+
+        public async Task<Result<PagedResult<UserDto>>> GetAllUsers(UserSearchDto searchDto)
+        {
+            if (searchDto.CompanyId <= 0)
+                return await Result<PagedResult<UserDto>>.BadRequestAsync("Valid CompanyId is required.");
+
+            if (!currentUserService.IsSuperAdmin && currentUserService.CompanyId != searchDto.CompanyId)
+                return await Result<PagedResult<UserDto>>.ErrorAsync("You are not authorized to view users of another company.", (int)HttpStatusCode.Forbidden);
+
+            var pageNumber = searchDto.PageNumber < 1 ? 1 : searchDto.PageNumber;
+            var pageSize = searchDto.PageSize < 1 ? 10 : searchDto.PageSize;
+
+            var query = context.Users.AsNoTracking()
+                .Where(x => x.Status == Status.Active && x.CompanyId == searchDto.CompanyId);
+
+            if (!string.IsNullOrWhiteSpace(searchDto.SearchTerm))
+            {
+                var searchTerm = searchDto.SearchTerm.Trim();
+                query = query.Where(x =>
+                    x.Name.Contains(searchTerm) ||
+                    x.Email.Contains(searchTerm) ||
+                    (x.UserName != null && x.UserName.Contains(searchTerm))
+                );
+            }
+
+            var totalCount = await query.CountAsync();
+
+            var data = await query
+                .OrderByDescending(x => x.Id)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            var users = data.Select(MapToDto).ToList();
+            var pagedResult = new PagedResult<UserDto>(users, totalCount, pageNumber, pageSize);
+
+            return await Result<PagedResult<UserDto>>.SuccessAsync("Users retrieved successfully.", pagedResult);
+        }
+
+        private static UserDto MapToDto(UserEntity x)
+        {
+            return new UserDto
             {
                 Id = x.Id,
                 CompanyId = x.CompanyId,
@@ -146,9 +260,7 @@ namespace RigidProAPI.Repositories
                 CreatedBy = x.CreatedBy,
                 UpdatedBy = x.UpdatedBy,
                 Status = x.Status
-            }).ToList();
-
-            return await Result<List<UserDto>>.SuccessAsync("", users);
+            };
         }
 
         public async Task<Result<List<UserDto>>> GetAllUsers(long companyId)
@@ -164,21 +276,7 @@ namespace RigidProAPI.Repositories
                 .OrderByDescending(x => x.Id)
                 .ToListAsync();
 
-            var users = data.Select(x => new UserDto
-            {
-                Id = x.Id,
-                CompanyId = x.CompanyId,
-                IsSuperAdmin = x.IsSuperAdmin,
-                Name = x.Name,
-                Email = x.Email,
-                UserName = x.UserName,
-                Password = x.Password,
-                CreatedOn = x.CreatedOn,
-                UpdatedOn = x.UpdatedOn,
-                CreatedBy = x.CreatedBy,
-                UpdatedBy = x.UpdatedBy,
-                Status = x.Status
-            }).ToList();
+            var users = data.Select(MapToDto).ToList();
 
             return await Result<List<UserDto>>.SuccessAsync("", users);
         }

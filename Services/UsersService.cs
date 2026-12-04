@@ -7,9 +7,9 @@ namespace RigidProAPI.Services
 {
     public class UsersService(IUsersRepository usersRepository) : IUsersService
     {
-        public async Task<Result<List<UserDto>>> GetAllUsers()
+        public async Task<Result<PagedResult<UserDto>>> GetAllUsers(UserSearchDto searchDto)
         {
-            return await usersRepository.GetAllUsers();
+            return await usersRepository.GetAllUsers(searchDto);
         }
 
         public async Task<Result<List<UserDto>>> GetAllUsers(long companyId)
@@ -20,6 +20,16 @@ namespace RigidProAPI.Services
         public async Task<Result<long>> Create(UserRequestDto dto)
         {
             return await usersRepository.Create(dto);
+        }
+
+        public async Task<Result<UserDto>> Update(UserRequestDto dto)
+        {
+            return await usersRepository.Update(dto);
+        }
+
+        public async Task<Result<bool>> Delete(long id)
+        {
+            return await usersRepository.Delete(id);
         }
 
         public async Task<Result<LoginResponseDto>> Login(LoginRequestDto dto)
