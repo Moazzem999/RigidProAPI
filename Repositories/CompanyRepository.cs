@@ -185,9 +185,18 @@ namespace RigidProAPI.Repositories
                 context.Roles.Add(adminRole);
                 await context.SaveChangesAsync();
 
-                // Seed permissions for all active global SecurityManus
+                // Seed permissions for all active global SecurityManus (excluding SuperAdmin-only menus)
+                var excludedMenuNames = new[]
+                {
+                    "Companies",
+                    "Roles",
+                    "User Role Mappings",
+                    "Security Manus",
+                    "Role Permissions"
+                };
+
                 var globalMenuIds = await context.SecurityManus.AsNoTracking()
-                    .Where(m => m.Status == Status.Active)
+                    .Where(m => m.Status == Status.Active && !excludedMenuNames.Contains(m.ManuName))
                     .Select(m => m.Id)
                     .ToListAsync();
 
