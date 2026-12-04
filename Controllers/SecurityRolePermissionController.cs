@@ -19,10 +19,10 @@ namespace RigidProAPI.Controllers
             return Ok(result);
         }
 
-        [HttpGet("GetAllByRoleId/{roleId}")]
-        public async Task<IActionResult> GetAllByRoleId(long roleId)
+        [HttpGet("GetAll/{companyId}/{roleId}")]
+        public async Task<IActionResult> GetAll(long companyId, long roleId)
         {
-            var result = await securityRolePermissionService.GetAllByRoleId(roleId);
+            var result = await securityRolePermissionService.GetAll(companyId, roleId);
             return Ok(result);
         }
 

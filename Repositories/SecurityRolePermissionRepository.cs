@@ -41,17 +41,17 @@ namespace RigidProAPI.Repositories
             return await Result<List<SecurityRolePermissionResponseDto>>.SuccessAsync("Security role permissions retrieved successfully.", permissions);
         }
 
-        public async Task<Result<List<SecurityRolePermissionResponseDto>>> GetAllByRoleId(long roleId)
+        public async Task<Result<List<SecurityRolePermissionResponseDto>>> GetAll(long companyId, long roleId)
         {
-            if (roleId <= 0)
+            if (companyId <= 0 || roleId <= 0)
             {
-                return await Result<List<SecurityRolePermissionResponseDto>>.BadRequestAsync("Valid RoleId is required.");
+                return await Result<List<SecurityRolePermissionResponseDto>>.BadRequestAsync("Valid CompanyId and RoleId are required.");
             }
 
             var data = await context.SecurityRolePermissions.AsNoTracking()
                 .Include(x => x.Role)
                 .Include(x => x.SecurityManu)
-                .Where(x => x.Status == Status.Active && x.RoleId == roleId)
+                .Where(x => x.Status == Status.Active && x.CompanyId == companyId && x.RoleId == roleId)
                 .OrderBy(x => x.SecurityManu.Sort ?? int.MaxValue)
                 .ThenBy(x => x.SecurityManuId)
                 .ToListAsync();
