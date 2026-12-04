@@ -14,9 +14,9 @@ namespace RigidProAPI.Services
             return await roleRepository.GetAll(searchDto);
         }
 
-        public async Task<Result<List<RoleResponseDto>>> GetAllRoles()
+        public async Task<Result<List<RoleResponseDto>>> GetAllRoles(long companyId)
         {
-            return await roleRepository.GetAllRoles();
+            return await roleRepository.GetAllRoles(companyId);
         }
 
         public async Task<Result<RoleResponseDto>> GetById(long id)

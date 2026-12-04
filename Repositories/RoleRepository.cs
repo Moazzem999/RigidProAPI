@@ -16,11 +16,16 @@ namespace RigidProAPI.Repositories
 
         public async Task<Result<PagedResult<RoleResponseDto>>> GetAll(RoleSearchDto searchDto)
         {
+            if (searchDto.CompanyId <= 0)
+            {
+                return await Result<PagedResult<RoleResponseDto>>.BadRequestAsync("Valid CompanyId is required.");
+            }
+
             var pageNumber = searchDto.PageNumber < 1 ? 1 : searchDto.PageNumber;
             var pageSize = searchDto.PageSize < 1 ? 10 : searchDto.PageSize;
 
             var query = context.Roles.AsNoTracking()
-                .Where(x => x.Status == Status.Active);
+                .Where(x => x.Status == Status.Active && x.CompanyId == searchDto.CompanyId);
 
             if (!string.IsNullOrWhiteSpace(searchDto.SearchTerm))
             {
@@ -45,10 +50,15 @@ namespace RigidProAPI.Repositories
             return await Result<PagedResult<RoleResponseDto>>.SuccessAsync("Roles retrieved successfully.", pagedResult);
         }
 
-        public async Task<Result<List<RoleResponseDto>>> GetAllRoles()
+        public async Task<Result<List<RoleResponseDto>>> GetAllRoles(long companyId)
         {
+            if (companyId <= 0)
+            {
+                return await Result<List<RoleResponseDto>>.BadRequestAsync("Valid CompanyId is required.");
+            }
+
             var data = await context.Roles.AsNoTracking()
-                .Where(x => x.Status == Status.Active)
+                .Where(x => x.Status == Status.Active && x.CompanyId == companyId)
                 .OrderBy(x => x.Name)
                 .ToListAsync();
 
