@@ -94,6 +94,9 @@ namespace RigidProAPI.Repositories
 
         public async Task<Result<long>> Create(CompanyRequestDto dto)
         {
+            if (!currentUserService.IsSuperAdmin)
+                return await Result<long>.BadRequestAsync("Only SuperAdmin can create a company.");
+
             const long maxFileSize = 300 * 1024; // 300 KB
             string[] allowedFileTypes = [".jpg", ".jpeg", ".png"];
 
@@ -260,6 +263,9 @@ namespace RigidProAPI.Repositories
 
         public async Task<Result<CompanyResponseDto>> Update(CompanyRequestDto dto)
         {
+            if (!currentUserService.IsSuperAdmin)
+                return await Result<CompanyResponseDto>.BadRequestAsync("Only SuperAdmin can update a company info.");
+
             const long maxFileSize = 300 * 1024; // 300 KB
             string[] allowedFileTypes = [".jpg", ".jpeg", ".png"];
 
