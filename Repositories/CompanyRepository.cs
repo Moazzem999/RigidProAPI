@@ -192,6 +192,7 @@ namespace RigidProAPI.Repositories
                 var excludedMenuNames = new[]
                 {
                     "Companies",
+                    "Users",
                     "Roles",
                     "User Role Mappings",
                     "Security Manus",
