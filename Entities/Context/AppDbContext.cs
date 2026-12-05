@@ -16,6 +16,7 @@ namespace RigidProAPI.Entities.Context
         public DbSet<SecurityManuEntity> SecurityManus { get; set; }
         public DbSet<SecurityRolePermissionEntity> SecurityRolePermissions { get; set; }
         public DbSet<EmployeeEntity> Employees { get; set; }
+        public DbSet<EmployeeTaskEntity> EmployeeTasks { get; set; }
         public DbSet<LocationHistoryEntity> LocationHistories { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -23,6 +24,7 @@ namespace RigidProAPI.Entities.Context
             base.OnModelCreating(modelBuilder);
 
             ConfigureTenantFilter<EmployeeEntity>(modelBuilder);
+            ConfigureTenantFilter<EmployeeTaskEntity>(modelBuilder);
             ConfigureTenantFilter<LocationHistoryEntity>(modelBuilder);
             ConfigureTenantFilter<RoleEntity>(modelBuilder);
             ConfigureTenantFilter<UserRoleMappingEntity>(modelBuilder);

@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using RigidProAPI.Entities.Common;
 using RigidProAPI.Shared.Enum;
@@ -57,5 +57,6 @@ namespace RigidProAPI.Entities
         public virtual CompanyEntity? Company { get; set; }
 
         public virtual UserEntity? User { get; set; }
+        public ICollection<EmployeeTaskEntity> EmployeeTasks { get; set; } = new List<EmployeeTaskEntity>();
     }
 }
