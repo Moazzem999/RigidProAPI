@@ -52,7 +52,7 @@ namespace RigidProAPI.Services
                     Name = dto.Name,
                     Email = dto.Email,
                     UserName = dto.Email,
-                    Password = "111111",
+                    Password = dto.Email,
                     EmployeeId = employeeResult.Data
                 };
 
