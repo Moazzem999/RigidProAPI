@@ -68,8 +68,14 @@ namespace RigidProAPI.Services
 
                 if (employeeRole == null)
                 {
-                    await transaction.RollbackAsync();
-                    return await Result<long>.RecordNotFoundAsync("Employee role not found.");
+                    employeeRole = new RoleEntity
+                    {
+                        Name = "Employee",
+                        Description = "Employee role (auto Created)"
+                    };
+
+                    context.Roles.Add(employeeRole);
+                    await context.SaveChangesAsync();
                 }
 
                 var userRoleMapping = new UserRoleMappingEntity
