@@ -177,6 +177,56 @@ namespace RigidProAPI.Migrations
                     b.ToTable("Employees");
                 });
 
+            modelBuilder.Entity("RigidProAPI.Entities.EmployeeTaskEntity", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("CompanyId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("CreatedBy")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<long>("EmployeeId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("ScheduledOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<long?>("UpdatedBy")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("UpdatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId");
+
+                    b.HasIndex("EmployeeId");
+
+                    b.ToTable("EmployeeTasks");
+                });
+
             modelBuilder.Entity("RigidProAPI.Entities.LocationHistoryEntity", b =>
                 {
                     b.Property<long>("Id")
@@ -501,6 +551,25 @@ namespace RigidProAPI.Migrations
                     b.Navigation("Company");
                 });
 
+            modelBuilder.Entity("RigidProAPI.Entities.EmployeeTaskEntity", b =>
+                {
+                    b.HasOne("RigidProAPI.Entities.CompanyEntity", "Company")
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("RigidProAPI.Entities.EmployeeEntity", "Employee")
+                        .WithMany("EmployeeTasks")
+                        .HasForeignKey("EmployeeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Company");
+
+                    b.Navigation("Employee");
+                });
+
             modelBuilder.Entity("RigidProAPI.Entities.LocationHistoryEntity", b =>
                 {
                     b.HasOne("RigidProAPI.Entities.CompanyEntity", "Company")
@@ -612,6 +681,8 @@ namespace RigidProAPI.Migrations
 
             modelBuilder.Entity("RigidProAPI.Entities.EmployeeEntity", b =>
                 {
+                    b.Navigation("EmployeeTasks");
+
                     b.Navigation("User");
                 });
 
