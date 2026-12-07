@@ -1,4 +1,5 @@
 using RigidProAPI.Dtos.Common;
+using TaskStatus = RigidProAPI.Shared.Enum.TaskStatus;
 
 namespace RigidProAPI.Dtos.EmployeeTask
 {
@@ -10,5 +11,9 @@ namespace RigidProAPI.Dtos.EmployeeTask
         public string Title { get; set; } = string.Empty;
         public string? Description { get; set; }
         public DateTime ScheduledOn { get; set; }
+        public TaskStatus TaskStatus { get; set; }
+        public long? ApprovedBy { get; set; }
+        public string? ApprovedByName { get; set; }
+        public DateTime? ApprovedOn { get; set; }
     }
 }

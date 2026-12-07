@@ -6,6 +6,7 @@ using RigidProAPI.Repositories.Interfaces;
 using RigidProAPI.Shared.Enum;
 using RigidProAPI.Shared.Infrastructure;
 using RigidProAPI.Shared.Services;
+using TaskStatus = RigidProAPI.Shared.Enum.TaskStatus;
 
 namespace RigidProAPI.Repositories
 {
@@ -18,6 +19,7 @@ namespace RigidProAPI.Repositories
         {
             var query = context.EmployeeTasks.AsNoTracking()
                 .Include(x => x.Employee)
+                .Include(x => x.ApprovedByUser)
                 .Where(x => x.Status == Status.Active);
 
             if (string.Equals(currentUserService.RoleName, "Employee", StringComparison.OrdinalIgnoreCase))
@@ -32,6 +34,7 @@ namespace RigidProAPI.Repositories
         {
             var entity = await context.EmployeeTasks.AsNoTracking()
                 .Include(x => x.Employee)
+                .Include(x => x.ApprovedByUser)
                 .FirstOrDefaultAsync(x => x.Id == id && x.Status == Status.Active);
 
             if (entity == null)
@@ -70,7 +73,10 @@ namespace RigidProAPI.Repositories
                 EmployeeId = employee.Id,
                 Title = dto.Title.Trim(),
                 Description = dto.Description,
-                ScheduledOn = dto.ScheduledOn
+                ScheduledOn = dto.ScheduledOn,
+                TaskStatus = TaskStatus.PendingApproval,
+                ApprovedBy = null,
+                ApprovedOn = null
             };
 
             context.EmployeeTasks.Add(newEntity);
@@ -88,6 +94,7 @@ namespace RigidProAPI.Repositories
 
             var entity = await context.EmployeeTasks
                 .Include(x => x.Employee)
+                .Include(x => x.ApprovedByUser)
                 .FirstOrDefaultAsync(x => x.Id == dto.Id && x.Status == Status.Active);
 
             if (entity == null)
@@ -100,12 +107,41 @@ namespace RigidProAPI.Repositories
                 return await Result<EmployeeTaskResponseDto>.BadRequestAsync("Task title is required.");
             }
 
+            if (dto.TaskStatus.HasValue)
+            {
+                if (!Enum.IsDefined(typeof(TaskStatus), dto.TaskStatus.Value))
+                {
+                    return await Result<EmployeeTaskResponseDto>.BadRequestAsync("Invalid task status.");
+                }
+
+                if (dto.TaskStatus.Value != entity.TaskStatus)
+                {
+                    entity.TaskStatus = dto.TaskStatus.Value;
+
+                    if (dto.TaskStatus.Value == TaskStatus.Approved)
+                    {
+                        entity.ApprovedBy = currentUserService.UserId > 0 ? currentUserService.UserId : null;
+                        entity.ApprovedOn = DateTime.Now;
+                    }
+                    else if (dto.TaskStatus.Value == TaskStatus.PendingApproval)
+                    {
+                        entity.ApprovedBy = null;
+                        entity.ApprovedOn = null;
+                    }
+                }
+            }
+
             entity.Title = dto.Title.Trim();
             entity.Description = dto.Description;
             entity.ScheduledOn = dto.ScheduledOn;
 
             context.EmployeeTasks.Update(entity);
             await context.SaveChangesAsync();
+
+            if (entity.ApprovedBy.HasValue && entity.ApprovedByUser?.Id != entity.ApprovedBy)
+            {
+                await context.Entry(entity).Reference(x => x.ApprovedByUser).LoadAsync();
+            }
 
             return await Result<EmployeeTaskResponseDto>.SuccessAsync("Employee task successfully updated.", MapToDto(entity));
         }
@@ -134,6 +170,11 @@ namespace RigidProAPI.Repositories
         {
             var pageNumber = searchDto.PageNumber < 1 ? 1 : searchDto.PageNumber;
             var pageSize = searchDto.PageSize < 1 ? 10 : searchDto.PageSize;
+
+            if (searchDto.TaskStatus.HasValue)
+            {
+                query = query.Where(x => x.TaskStatus == searchDto.TaskStatus.Value);
+            }
 
             if (!string.IsNullOrWhiteSpace(searchDto.SearchTerm))
             {
@@ -170,6 +211,10 @@ namespace RigidProAPI.Repositories
                 Title = x.Title,
                 Description = x.Description,
                 ScheduledOn = x.ScheduledOn,
+                TaskStatus = x.TaskStatus,
+                ApprovedBy = x.ApprovedBy,
+                ApprovedByName = x.ApprovedByUser?.Name,
+                ApprovedOn = x.ApprovedOn,
                 CreatedOn = x.CreatedOn,
                 UpdatedOn = x.UpdatedOn,
                 CreatedBy = x.CreatedBy,
