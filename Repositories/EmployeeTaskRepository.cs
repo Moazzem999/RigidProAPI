@@ -69,6 +69,13 @@ namespace RigidProAPI.Repositories
                 return await Result<long>.RecordNotFoundAsync("Employee not found.");
             }
 
+            if (dto.TaskStatus.HasValue && !Enum.IsDefined(typeof(TaskStatus), dto.TaskStatus.Value))
+            {
+                return await Result<long>.BadRequestAsync("Invalid task status.");
+            }
+
+            var taskStatus = dto.TaskStatus ?? TaskStatus.PendingApproval;
+
             var newEntity = new EmployeeTaskEntity
             {
                 CompanyId = employee.CompanyId,
@@ -76,9 +83,9 @@ namespace RigidProAPI.Repositories
                 Title = dto.Title.Trim(),
                 Description = dto.Description,
                 ScheduledOn = dto.ScheduledOn,
-                TaskStatus = TaskStatus.PendingApproval,
-                ApprovedBy = null,
-                ApprovedOn = null
+                TaskStatus = taskStatus,
+                ApprovedBy = taskStatus == TaskStatus.Approved && currentUserService.UserId > 0 ? currentUserService.UserId : null,
+                ApprovedOn = taskStatus == TaskStatus.Approved ? DateTime.Now : null
             };
 
             context.EmployeeTasks.Add(newEntity);
