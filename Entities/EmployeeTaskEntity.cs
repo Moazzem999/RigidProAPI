@@ -1,6 +1,7 @@
+using RigidProAPI.Entities.Common;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
-using RigidProAPI.Entities.Common;
+using TaskStatus = RigidProAPI.Shared.Enum.TaskStatus;
 
 namespace RigidProAPI.Entities
 {
@@ -15,8 +16,10 @@ namespace RigidProAPI.Entities
 
         [MaxLength(500)]
         public string? Description { get; set; }
-
         public DateTime ScheduledOn { get; set; }
+        public TaskStatus TaskStatus { get; set; }
+        public long? ApprovedBy { get; set; }
+        public DateTime? ApprovedOn { get; set; } = DateTime.Now;
 
         // Navigation Properties
         [ForeignKey(nameof(CompanyId))]
@@ -24,5 +27,8 @@ namespace RigidProAPI.Entities
 
         [ForeignKey(nameof(EmployeeId))]
         public virtual EmployeeEntity Employee { get; set; } = null!;
+
+        [ForeignKey(nameof(ApprovedBy))]
+        public virtual UserEntity? ApprovedByUser { get; set; }
     }
 }
