@@ -206,6 +206,7 @@ namespace RigidProAPI.Repositories
             {
                 Id = x.Id,
                 EmployeeId = x.EmployeeId,
+                EmployeeCode = x.Employee?.EmployeeCode ?? string.Empty,
                 EmployeeName = x.Employee?.Name ?? string.Empty,
                 ImagePath = x.Employee?.ImagePath,
                 Title = x.Title,
