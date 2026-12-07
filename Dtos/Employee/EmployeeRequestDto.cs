@@ -1,4 +1,4 @@
-﻿using RigidProAPI.Shared.Enum;
+using RigidProAPI.Shared.Enum;
 
 namespace RigidProAPI.Dtos.Employee
 {
@@ -21,5 +21,6 @@ namespace RigidProAPI.Dtos.Employee
         public decimal Salary { get; set; }
         public IFormFile? Image { get; set; }
         public IFormFile? NidImage { get; set; }
+        public bool IsUser { get; set; }
     }
 }

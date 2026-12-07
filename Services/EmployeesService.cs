@@ -47,45 +47,15 @@ namespace RigidProAPI.Services
                     return employeeResult;
                 }
 
-                var userDto = new UserRequestDto
+                if (dto.IsUser)
                 {
-                    Name = dto.Name,
-                    Email = dto.Email,
-                    UserName = dto.Email,
-                    Password = dto.Email,
-                    EmployeeId = employeeResult.Data
-                };
-
-                var userResult = await usersService.Create(userDto);
-                if (!userResult.Succeeded)
-                {
-                    await transaction.RollbackAsync();
-                    return await Result<long>.ErrorAsync(userResult.Message, userResult.StatusCode);
-                }
-
-                var employeeRole = await context.Roles
-                    .FirstOrDefaultAsync(r => r.Name == "Employee" && r.Status == Status.Active);
-
-                if (employeeRole == null)
-                {
-                    employeeRole = new RoleEntity
+                    var userResult = await CreateUserForEmployeeAsync(dto, employeeResult.Data);
+                    if (!userResult.Succeeded)
                     {
-                        Name = "Employee",
-                        Description = "Employee role (auto Created)"
-                    };
-
-                    context.Roles.Add(employeeRole);
-                    await context.SaveChangesAsync();
+                        await transaction.RollbackAsync();
+                        return await Result<long>.ErrorAsync(userResult.Message, userResult.StatusCode);
+                    }
                 }
-
-                var userRoleMapping = new UserRoleMappingEntity
-                {
-                    UserId = userResult.Data,
-                    RoleId = employeeRole.Id
-                };
-
-                context.UserRoleMappings.Add(userRoleMapping);
-                await context.SaveChangesAsync();
 
                 await transaction.CommitAsync();
                 return employeeResult;
@@ -99,7 +69,92 @@ namespace RigidProAPI.Services
 
         public async Task<Result<EmployeeResponseDto>> Update(EmployeeRequestDto dto)
         {
-            return await employeesRepository.Update(dto);
+            await using var transaction = await context.Database.BeginTransactionAsync();
+
+            try
+            {
+                var employeeResult = await employeesRepository.Update(dto);
+                if (!employeeResult.Succeeded)
+                {
+                    await transaction.RollbackAsync();
+                    return employeeResult;
+                }
+
+                if (dto.IsUser)
+                {
+                    var existingUser = await context.Users
+                        .FirstOrDefaultAsync(u => u.EmployeeId == dto.Id);
+
+                    if (existingUser == null)
+                    {
+                        var userResult = await CreateUserForEmployeeAsync(dto, dto.Id);
+                        if (!userResult.Succeeded)
+                        {
+                            await transaction.RollbackAsync();
+                            return await Result<EmployeeResponseDto>.ErrorAsync(userResult.Message, userResult.StatusCode);
+                        }
+                    }
+                    else if (existingUser.Status != Status.Active)
+                    {
+                        existingUser.Status = Status.Active;
+                        existingUser.UpdatedOn = DateTime.Now;
+                        context.Users.Update(existingUser);
+                        await context.SaveChangesAsync();
+                    }
+                }
+
+                await transaction.CommitAsync();
+                return employeeResult;
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                return await Result<EmployeeResponseDto>.ErrorAsync($"Failed to update employee: {ex.Message}", StatusCodes.Status500InternalServerError, ex);
+            }
+        }
+
+        private async Task<Result<long>> CreateUserForEmployeeAsync(EmployeeRequestDto dto, long employeeId)
+        {
+            var userDto = new UserRequestDto
+            {
+                Name = dto.Name,
+                Email = dto.Email,
+                UserName = dto.Email,
+                Password = dto.Email,
+                EmployeeId = employeeId
+            };
+
+            var userResult = await usersService.Create(userDto);
+            if (!userResult.Succeeded)
+            {
+                return userResult;
+            }
+
+            var employeeRole = await context.Roles
+                .FirstOrDefaultAsync(r => r.Name == "Employee" && r.Status == Status.Active);
+
+            if (employeeRole == null)
+            {
+                employeeRole = new RoleEntity
+                {
+                    Name = "Employee",
+                    Description = "Employee role (auto Created)"
+                };
+
+                context.Roles.Add(employeeRole);
+                await context.SaveChangesAsync();
+            }
+
+            var userRoleMapping = new UserRoleMappingEntity
+            {
+                UserId = userResult.Data,
+                RoleId = employeeRole.Id
+            };
+
+            context.UserRoleMappings.Add(userRoleMapping);
+            await context.SaveChangesAsync();
+
+            return userResult;
         }
 
         public async Task<Result<bool>> Delete(long id)
