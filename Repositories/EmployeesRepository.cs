@@ -5,19 +5,14 @@ using RigidProAPI.Entities.Context;
 using RigidProAPI.Repositories.Interfaces;
 using RigidProAPI.Shared.Enum;
 using RigidProAPI.Shared.Infrastructure;
-using RigidProAPI.Shared.Services;
 using RigidProAPI.Shared.Utilities;
 
 namespace RigidProAPI.Repositories
 {
-    public class EmployeesRepository(
-        AppDbContext context,
-        IWebHostEnvironment environment,
-        ICurrentUserService currentUserService) : IEmployeesRepository
+    public class EmployeesRepository(AppDbContext context, IWebHostEnvironment environment) : IEmployeesRepository
     {
         private readonly AppDbContext context = context;
         private readonly IWebHostEnvironment environment = environment;
-        private readonly ICurrentUserService currentUserService = currentUserService;
 
         public async Task<Result<PagedResult<EmployeeResponseDto>>> GetAll(EmployeeSearchDto searchDto)
         {
@@ -110,10 +105,9 @@ namespace RigidProAPI.Repositories
             }
 
             var employeeCode = dto.EmployeeCode.Trim();
-            var companyId = currentUserService.CompanyId ?? 0;
 
-            var codeExists = await context.Employees.IgnoreQueryFilters().AsNoTracking()
-                .AnyAsync(x => x.CompanyId == companyId && x.EmployeeCode == employeeCode && x.Status == Status.Active);
+            var codeExists = await context.Employees.AsNoTracking()
+                .AnyAsync(x => x.EmployeeCode == employeeCode && x.Status == Status.Active);
 
             if (codeExists)
             {
@@ -209,8 +203,8 @@ namespace RigidProAPI.Repositories
             }
 
             var employeeCode = dto.EmployeeCode.Trim();
-            var codeExists = await context.Employees.IgnoreQueryFilters().AsNoTracking()
-                .AnyAsync(x => x.Id != dto.Id && x.CompanyId == entity.CompanyId && x.EmployeeCode == employeeCode && x.Status == Status.Active);
+            var codeExists = await context.Employees.AsNoTracking()
+                .AnyAsync(x => x.Id != dto.Id && x.EmployeeCode == employeeCode && x.Status == Status.Active);
 
             if (codeExists)
             {
