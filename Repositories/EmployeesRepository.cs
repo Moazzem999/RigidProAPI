@@ -23,6 +23,7 @@ namespace RigidProAPI.Repositories
             if (pageSize < 1) pageSize = 10;
 
             var query = context.Employees.AsNoTracking()
+                .Include(x => x.User)
                 .Where(x => x.Status == Status.Active);
 
             if (!string.IsNullOrWhiteSpace(searchDto.SearchTerm))
@@ -58,6 +59,7 @@ namespace RigidProAPI.Repositories
         public async Task<Result<EmployeeResponseDto>> GetById(long id)
         {
             var entity = await context.Employees.AsNoTracking()
+                .Include(x => x.User)
                 .FirstOrDefaultAsync(x => x.Id == id && x.Status == Status.Active);
 
             if (entity == null)
@@ -77,6 +79,7 @@ namespace RigidProAPI.Repositories
 
             var searchTerm = name.Trim();
             var data = await context.Employees.AsNoTracking()
+                .Include(x => x.User)
                 .Where(x => x.Status == Status.Active && x.Name.Contains(searchTerm))
                 .ToListAsync();
 
@@ -185,6 +188,7 @@ namespace RigidProAPI.Repositories
             }
 
             var entity = await context.Employees
+                .Include(x => x.User)
                 .FirstOrDefaultAsync(x => x.Id == dto.Id && x.Status == Status.Active);
 
             if (entity == null)
@@ -326,6 +330,7 @@ namespace RigidProAPI.Repositories
                 Salary = x.Salary,
                 ImagePath = x.ImagePath,
                 NidImagePath = x.NidImagePath,
+                IsUser = x.User != null && x.User.Status == Status.Active,
                 CreatedOn = x.CreatedOn,
                 UpdatedOn = x.UpdatedOn,
                 CreatedBy = x.CreatedBy,

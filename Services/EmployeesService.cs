@@ -111,6 +111,10 @@ namespace RigidProAPI.Services
                 }
 
                 await transaction.CommitAsync();
+                if (employeeResult.Data != null)
+                {
+                    employeeResult.Data.IsUser = dto.IsUser;
+                }
                 return employeeResult;
             }
             catch (Exception ex)
