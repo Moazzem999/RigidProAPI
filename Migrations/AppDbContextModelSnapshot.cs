@@ -190,6 +190,12 @@ namespace RigidProAPI.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
 
+                    b.Property<long?>("ApprovedBy")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("ApprovedOn")
+                        .HasColumnType("datetime2");
+
                     b.Property<long>("CompanyId")
                         .HasColumnType("bigint");
 
@@ -212,6 +218,9 @@ namespace RigidProAPI.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
+                    b.Property<int>("TaskStatus")
+                        .HasColumnType("int");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -224,6 +233,8 @@ namespace RigidProAPI.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ApprovedBy");
 
                     b.HasIndex("CompanyId");
 
@@ -561,6 +572,10 @@ namespace RigidProAPI.Migrations
 
             modelBuilder.Entity("RigidProAPI.Entities.EmployeeTaskEntity", b =>
                 {
+                    b.HasOne("RigidProAPI.Entities.UserEntity", "ApprovedByUser")
+                        .WithMany()
+                        .HasForeignKey("ApprovedBy");
+
                     b.HasOne("RigidProAPI.Entities.CompanyEntity", "Company")
                         .WithMany()
                         .HasForeignKey("CompanyId")
@@ -572,6 +587,8 @@ namespace RigidProAPI.Migrations
                         .HasForeignKey("EmployeeId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("ApprovedByUser");
 
                     b.Navigation("Company");
 
