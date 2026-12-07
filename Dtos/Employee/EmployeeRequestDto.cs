@@ -5,6 +5,7 @@ namespace RigidProAPI.Dtos.Employee
     public class EmployeeRequestDto
     {
         public long Id { get; set; }
+        public string EmployeeCode { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
         public string FatherName { get; set; } = string.Empty;
         public string NidNo { get; set; } = string.Empty;

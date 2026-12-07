@@ -1,10 +1,11 @@
-﻿using RigidProAPI.Dtos.Common;
+using RigidProAPI.Dtos.Common;
 using RigidProAPI.Shared.Enum;
 
 namespace RigidProAPI.Dtos.Employee
 {
     public class EmployeeResponseDto : BaseDto
     {
+        public string EmployeeCode { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
         public string FatherName { get; set; } = string.Empty;
         public string NidNo { get; set; } = string.Empty;

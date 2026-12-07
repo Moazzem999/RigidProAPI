@@ -1,18 +1,23 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using RigidProAPI.Dtos.Employee;
 using RigidProAPI.Entities;
 using RigidProAPI.Entities.Context;
 using RigidProAPI.Repositories.Interfaces;
 using RigidProAPI.Shared.Enum;
 using RigidProAPI.Shared.Infrastructure;
+using RigidProAPI.Shared.Services;
 using RigidProAPI.Shared.Utilities;
 
 namespace RigidProAPI.Repositories
 {
-    public class EmployeesRepository(AppDbContext context, IWebHostEnvironment environment) : IEmployeesRepository
+    public class EmployeesRepository(
+        AppDbContext context,
+        IWebHostEnvironment environment,
+        ICurrentUserService currentUserService) : IEmployeesRepository
     {
         private readonly AppDbContext context = context;
         private readonly IWebHostEnvironment environment = environment;
+        private readonly ICurrentUserService currentUserService = currentUserService;
 
         public async Task<Result<PagedResult<EmployeeResponseDto>>> GetAll(EmployeeSearchDto searchDto)
         {
@@ -31,6 +36,7 @@ namespace RigidProAPI.Repositories
                 bool isDecimal = decimal.TryParse(searchTerm, out var salaryValue);
 
                 query = query.Where(x =>
+                    x.EmployeeCode.Contains(searchTerm) ||
                     x.Name.Contains(searchTerm) ||
                     x.NidNo.Contains(searchTerm) ||
                     x.Mobile.Contains(searchTerm) ||
@@ -93,9 +99,25 @@ namespace RigidProAPI.Repositories
                 return await Result<long>.BadRequestAsync("Invalid request data.");
             }
 
+            if (string.IsNullOrWhiteSpace(dto.EmployeeCode))
+            {
+                return await Result<long>.BadRequestAsync("Employee code is required.");
+            }
+
             if (string.IsNullOrWhiteSpace(dto.Name))
             {
                 return await Result<long>.BadRequestAsync("Employee name is required.");
+            }
+
+            var employeeCode = dto.EmployeeCode.Trim();
+            var companyId = currentUserService.CompanyId ?? 0;
+
+            var codeExists = await context.Employees.IgnoreQueryFilters().AsNoTracking()
+                .AnyAsync(x => x.CompanyId == companyId && x.EmployeeCode == employeeCode && x.Status == Status.Active);
+
+            if (codeExists)
+            {
+                return await Result<long>.BadRequestAsync("Employee code already exists.");
             }
 
             if (!string.IsNullOrWhiteSpace(dto.Email) && !Helper.IsValidEmail(dto.Email))
@@ -133,6 +155,7 @@ namespace RigidProAPI.Repositories
 
             var newEntity = new EmployeeEntity
             {
+                EmployeeCode = employeeCode,
                 Name = dto.Name,
                 FatherName = dto.FatherName,
                 NidNo = dto.NidNo,
@@ -175,9 +198,23 @@ namespace RigidProAPI.Repositories
                 return await Result<EmployeeResponseDto>.RecordNotFoundAsync($"Employee not found.");
             }
 
+            if (string.IsNullOrWhiteSpace(dto.EmployeeCode))
+            {
+                return await Result<EmployeeResponseDto>.BadRequestAsync("Employee code is required.");
+            }
+
             if (string.IsNullOrWhiteSpace(dto.Name))
             {
                 return await Result<EmployeeResponseDto>.BadRequestAsync("Employee name is required.");
+            }
+
+            var employeeCode = dto.EmployeeCode.Trim();
+            var codeExists = await context.Employees.IgnoreQueryFilters().AsNoTracking()
+                .AnyAsync(x => x.Id != dto.Id && x.CompanyId == entity.CompanyId && x.EmployeeCode == employeeCode && x.Status == Status.Active);
+
+            if (codeExists)
+            {
+                return await Result<EmployeeResponseDto>.BadRequestAsync("Employee code already exists.");
             }
 
             if (!string.IsNullOrWhiteSpace(dto.Email) && !Helper.IsValidEmail(dto.Email))
@@ -219,6 +256,7 @@ namespace RigidProAPI.Repositories
                 entity.NidImagePath = await Helper.SaveImage(environment.ContentRootPath, dto.NidImage, "Employees");
             }
 
+            entity.EmployeeCode = employeeCode;
             entity.Name = dto.Name;
             entity.FatherName = dto.FatherName;
             entity.NidNo = dto.NidNo;
@@ -277,6 +315,7 @@ namespace RigidProAPI.Repositories
             return new EmployeeResponseDto
             {
                 Id = x.Id,
+                EmployeeCode = x.EmployeeCode,
                 Name = x.Name,
                 FatherName = x.FatherName,
                 NidNo = x.NidNo,
