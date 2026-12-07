@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RigidProAPI.Services.Interfaces;
 
@@ -22,6 +22,13 @@ namespace RigidProAPI.Controllers
         public async Task<IActionResult> GetAllReligion()
         {
             var result = await dropdownService.GetAllReligion();
+            return Ok(result);
+        }
+
+        [HttpGet("GetAllTaskStatus")]
+        public async Task<IActionResult> GetAllTaskStatus()
+        {
+            var result = await dropdownService.GetAllTaskStatus();
             return Ok(result);
         }
     }

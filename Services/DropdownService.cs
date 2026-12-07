@@ -1,4 +1,4 @@
-﻿using RigidProAPI.Dtos.Common;
+using RigidProAPI.Dtos.Common;
 using RigidProAPI.Repositories.Interfaces;
 using RigidProAPI.Services.Interfaces;
 using RigidProAPI.Shared.Infrastructure;
@@ -17,6 +17,11 @@ namespace RigidProAPI.Services
         public async Task<Result<List<DropdownDto>>> GetAllReligion()
         {
             return await dropdownRepository.GetAllReligion();
+        }
+
+        public async Task<Result<List<DropdownDto>>> GetAllTaskStatus()
+        {
+            return await dropdownRepository.GetAllTaskStatus();
         }
     }
 }

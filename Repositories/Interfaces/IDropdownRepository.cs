@@ -1,4 +1,4 @@
-﻿using RigidProAPI.Dtos.Common;
+using RigidProAPI.Dtos.Common;
 using RigidProAPI.Shared.Infrastructure;
 
 namespace RigidProAPI.Repositories.Interfaces
@@ -7,5 +7,6 @@ namespace RigidProAPI.Repositories.Interfaces
     {
         Task<Result<List<DropdownDto>>> GetAllMaritalStatus();
         Task<Result<List<DropdownDto>>> GetAllReligion();
+        Task<Result<List<DropdownDto>>> GetAllTaskStatus();
     }
 }
