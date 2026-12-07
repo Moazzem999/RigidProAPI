@@ -80,11 +80,11 @@ namespace RigidProAPI.Services
                     return employeeResult;
                 }
 
+                var existingUser = await context.Users
+                    .FirstOrDefaultAsync(u => u.EmployeeId == dto.Id);
+
                 if (dto.IsUser)
                 {
-                    var existingUser = await context.Users
-                        .FirstOrDefaultAsync(u => u.EmployeeId == dto.Id);
-
                     if (existingUser == null)
                     {
                         var userResult = await CreateUserForEmployeeAsync(dto, dto.Id);
@@ -101,6 +101,13 @@ namespace RigidProAPI.Services
                         context.Users.Update(existingUser);
                         await context.SaveChangesAsync();
                     }
+                }
+                else if (existingUser != null && existingUser.Status == Status.Active)
+                {
+                    existingUser.Status = Status.Deleted;
+                    existingUser.UpdatedOn = DateTime.Now;
+                    context.Users.Update(existingUser);
+                    await context.SaveChangesAsync();
                 }
 
                 await transaction.CommitAsync();
