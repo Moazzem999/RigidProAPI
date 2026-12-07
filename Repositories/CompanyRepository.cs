@@ -215,7 +215,8 @@ namespace RigidProAPI.Repositories
                         IsInsert = true,
                         IsModify = true,
                         IsDelete = true,
-                        IsReport = true
+                        IsReport = true,
+                        IsApproval = true
                     });
 
                     context.SecurityRolePermissions.AddRange(permissions);

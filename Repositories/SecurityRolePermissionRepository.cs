@@ -124,7 +124,8 @@ namespace RigidProAPI.Repositories
                 IsInsert = d.IsInsert,
                 IsModify = d.IsModify,
                 IsDelete = d.IsDelete,
-                IsReport = d.IsReport
+                IsReport = d.IsReport,
+                IsApproval = d.IsApproval
             }).ToList();
 
             await context.SecurityRolePermissions.AddRangeAsync(newEntities);
@@ -219,6 +220,7 @@ namespace RigidProAPI.Repositories
                     entity.IsModify = dto.IsModify;
                     entity.IsDelete = dto.IsDelete;
                     entity.IsReport = dto.IsReport;
+                    entity.IsApproval = dto.IsApproval;
 
                     context.SecurityRolePermissions.Update(entity);
                     trackedEntities.Add(entity);
@@ -234,7 +236,8 @@ namespace RigidProAPI.Repositories
                         IsInsert = dto.IsInsert,
                         IsModify = dto.IsModify,
                         IsDelete = dto.IsDelete,
-                        IsReport = dto.IsReport
+                        IsReport = dto.IsReport,
+                        IsApproval = dto.IsApproval
                     };
 
                     await context.SecurityRolePermissions.AddAsync(newEntity);
@@ -273,6 +276,7 @@ namespace RigidProAPI.Repositories
                 IsModify = x.IsModify,
                 IsDelete = x.IsDelete,
                 IsReport = x.IsReport,
+                IsApproval = x.IsApproval,
                 CreatedOn = x.CreatedOn,
                 UpdatedOn = x.UpdatedOn,
                 CreatedBy = x.CreatedBy,

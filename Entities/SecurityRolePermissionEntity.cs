@@ -15,6 +15,7 @@ namespace RigidProAPI.Entities
         public bool IsModify { get; set; }
         public bool IsDelete { get; set; }
         public bool IsReport { get; set; }
+        public bool IsApproval { get; set; }
 
         // Navigation Properties
         [ForeignKey(nameof(CompanyId))]
