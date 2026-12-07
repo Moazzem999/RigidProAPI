@@ -163,7 +163,7 @@ namespace RigidProAPI.Repositories
                 PresentAddress = dto.PresentAddress,
                 PermanentAddress = dto.PermanentAddress,
                 JoiningDate = dto.JoiningDate,
-                Salary = dto.Salary,
+                Salary = dto.Salary ?? 0,
                 ImagePath = imagePath,
                 NidImagePath = nidImagePath,
             };
@@ -264,7 +264,7 @@ namespace RigidProAPI.Repositories
             entity.PresentAddress = dto.PresentAddress;
             entity.PermanentAddress = dto.PermanentAddress;
             entity.JoiningDate = dto.JoiningDate;
-            entity.Salary = dto.Salary;
+            entity.Salary = dto.Salary ?? 0;
             entity.ImagePath = entity.ImagePath;
             entity.NidImagePath = entity.NidImagePath;
 

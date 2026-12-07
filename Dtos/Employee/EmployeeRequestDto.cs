@@ -19,7 +19,7 @@ namespace RigidProAPI.Dtos.Employee
         public string PresentAddress { get; set; } = string.Empty;
         public string PermanentAddress { get; set; } = string.Empty;
         public DateTime? JoiningDate { get; set; }
-        public decimal Salary { get; set; }
+        public decimal? Salary { get; set; }
         public IFormFile? Image { get; set; }
         public IFormFile? NidImage { get; set; }
         public bool IsUser { get; set; }
