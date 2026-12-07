@@ -57,8 +57,10 @@ namespace RigidProAPI.Repositories
                 return await Result<long>.BadRequestAsync("Task title is required.");
             }
 
+            var employeeId = dto.EmployeeId is > 0 ? dto.EmployeeId.Value : currentUserService.EmployeeId;
+
             var employee = await context.Employees.AsNoTracking()
-                .Where(e => e.Id == currentUserService.EmployeeId && e.Status == Status.Active)
+                .Where(e => e.Id == employeeId && e.Status == Status.Active)
                 .Select(e => new { e.Id, e.CompanyId })
                 .FirstOrDefaultAsync();
 
@@ -107,6 +109,18 @@ namespace RigidProAPI.Repositories
                 return await Result<EmployeeTaskResponseDto>.BadRequestAsync("Task title is required.");
             }
 
+            if (dto.EmployeeId is > 0 && dto.EmployeeId.Value != entity.EmployeeId)
+            {
+                var employeeExists = await context.Employees.AsNoTracking()
+                    .AnyAsync(e => e.Id == dto.EmployeeId.Value && e.Status == Status.Active);
+                if (!employeeExists)
+                {
+                    return await Result<EmployeeTaskResponseDto>.RecordNotFoundAsync("Employee not found.");
+                }
+
+                entity.EmployeeId = dto.EmployeeId.Value;
+            }
+
             if (dto.TaskStatus.HasValue)
             {
                 if (!Enum.IsDefined(typeof(TaskStatus), dto.TaskStatus.Value))
@@ -137,6 +151,11 @@ namespace RigidProAPI.Repositories
 
             context.EmployeeTasks.Update(entity);
             await context.SaveChangesAsync();
+
+            if (entity.Employee?.Id != entity.EmployeeId)
+            {
+                await context.Entry(entity).Reference(x => x.Employee).LoadAsync();
+            }
 
             if (entity.ApprovedBy.HasValue && entity.ApprovedByUser?.Id != entity.ApprovedBy)
             {
