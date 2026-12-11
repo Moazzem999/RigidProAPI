@@ -19,7 +19,7 @@ namespace RigidProAPI.Repositories
         private readonly IWebHostEnvironment environment = environment;
         private readonly ICurrentUserService currentUserService = currentUserService;
 
-        private const long MaxImageSizeBytes = 2 * 1024 * 1024; // 2 MB
+        private const long MaxImageSizeBytes = 300 * 1024; // 300 KB
         private static readonly string[] AllowedImageExtensions = [".jpg", ".jpeg", ".png"];
 
         public async Task<Result<PagedResult<SupportResponseDto>>> GetAllForAdmin(SupportSearchDto searchDto)
@@ -278,7 +278,7 @@ namespace RigidProAPI.Repositories
             var fileType = Path.GetExtension(image.FileName).ToLowerInvariant();
             if (image.Length > MaxImageSizeBytes)
             {
-                return ("Image size must be less than 2 MB.", null);
+                return ("Image size must be less than 300 KB.", null);
             }
 
             if (string.IsNullOrEmpty(fileType) || !AllowedImageExtensions.Contains(fileType))
