@@ -8,5 +8,6 @@ namespace RigidProAPI.Services.Interfaces
         Task<Result<List<DropdownDto>>> GetAllMaritalStatus();
         Task<Result<List<DropdownDto>>> GetAllReligion();
         Task<Result<List<DropdownDto>>> GetAllTaskStatus();
+        Task<Result<List<DropdownDto>>> GetAllSupportTicketStatus();
     }
 }

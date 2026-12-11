@@ -37,10 +37,21 @@ namespace RigidProAPI.Repositories
 
         public async Task<Result<List<DropdownDto>>> GetAllTaskStatus()
         {
-            var data = Enum.GetValues<TaskStatus>()
+            return await GetEnumDropdownAsync<TaskStatus>();
+        }
+
+        public async Task<Result<List<DropdownDto>>> GetAllSupportTicketStatus()
+        {
+            return await GetEnumDropdownAsync<SupportTicketStatus>();
+        }
+
+        private static async Task<Result<List<DropdownDto>>> GetEnumDropdownAsync<TEnum>()
+            where TEnum : struct, System.Enum
+        {
+            var data = Enum.GetValues<TEnum>()
                 .Select(x => new DropdownDto
                 {
-                    Id = (int)x,
+                    Id = Convert.ToInt32(x),
                     Name = x.GetEnumDescription()
                 })
                 .ToList();
