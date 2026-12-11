@@ -363,3 +363,4 @@ MigrationBackup/
 FodyWeavers.xsd
 /wwwroot/Uploads/Employees
 /wwwroot/Uploads/Companies
+/wwwroot/Uploads/Users
