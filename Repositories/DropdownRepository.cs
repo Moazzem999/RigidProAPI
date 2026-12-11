@@ -11,28 +11,12 @@ namespace RigidProAPI.Repositories
     {
         public async Task<Result<List<DropdownDto>>> GetAllMaritalStatus()
         {
-            var data = Enum.GetValues<MaritalStatus>()
-                .Select(x => new DropdownDto
-                {
-                    Id = (int)x,
-                    Name = x.GetEnumDescription()
-                })
-                .ToList();
-
-            return await Result<List<DropdownDto>>.SuccessAsync("", data);
+            return await GetEnumDropdownAsync<MaritalStatus>();
         }
 
         public async Task<Result<List<DropdownDto>>> GetAllReligion()
         {
-            var data = Enum.GetValues<Religion>()
-                .Select(x => new DropdownDto
-                {
-                    Id = (int)x,
-                    Name = x.GetEnumDescription()
-                })
-                .ToList();
-
-            return await Result<List<DropdownDto>>.SuccessAsync("", data);
+            return await GetEnumDropdownAsync<Religion>();
         }
 
         public async Task<Result<List<DropdownDto>>> GetAllTaskStatus()
