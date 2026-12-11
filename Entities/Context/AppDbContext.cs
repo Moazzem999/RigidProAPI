@@ -18,6 +18,7 @@ namespace RigidProAPI.Entities.Context
         public DbSet<EmployeeEntity> Employees { get; set; }
         public DbSet<EmployeeTaskEntity> EmployeeTasks { get; set; }
         public DbSet<LocationHistoryEntity> LocationHistories { get; set; }
+        public DbSet<SupportEntity> Supports { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -29,6 +30,7 @@ namespace RigidProAPI.Entities.Context
             ConfigureTenantFilter<RoleEntity>(modelBuilder);
             ConfigureTenantFilter<UserRoleMappingEntity>(modelBuilder);
             ConfigureTenantFilter<SecurityRolePermissionEntity>(modelBuilder);
+            ConfigureTenantFilter<SupportEntity>(modelBuilder);
 
             modelBuilder.Entity<UserEntity>().HasQueryFilter(u =>
                 _currentUserService.IsSuperAdmin ||
