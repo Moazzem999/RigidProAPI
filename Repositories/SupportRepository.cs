@@ -172,9 +172,8 @@ namespace RigidProAPI.Repositories
                 if (dto.TicketStatus.HasValue)
                 {
                     entity.TicketStatus = dto.TicketStatus.Value;
-                    if ((dto.TicketStatus.Value == SupportTicketStatus.Resolved ||
-                         dto.TicketStatus.Value == SupportTicketStatus.Closed) &&
-                        !entity.ResolvedOn.HasValue)
+                    if (dto.TicketStatus.Value == SupportTicketStatus.Resolved ||
+                         dto.TicketStatus.Value == SupportTicketStatus.Closed)
                     {
                         entity.ResolvedOn = DateTime.Now;
                     }
