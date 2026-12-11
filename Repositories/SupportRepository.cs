@@ -302,7 +302,7 @@ namespace RigidProAPI.Repositories
                 Subject = x.Subject,
                 Description = x.Description,
                 ImagePath = x.ImagePath,
-                TicketStatus = x.TicketStatus,
+                TicketStatus = x.TicketStatus.GetEnumDescription(),
                 AdminRemarks = x.AdminRemarks,
                 ResolvedOn = x.ResolvedOn,
                 CreatedOn = x.CreatedOn,
