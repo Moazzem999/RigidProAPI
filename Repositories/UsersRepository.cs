@@ -1,3 +1,4 @@
+using RigidProAPI.Dtos.Employee;
 using RigidProAPI.Dtos.User;
 using RigidProAPI.Entities;
 using RigidProAPI.Entities.Context;
@@ -15,11 +16,12 @@ using System.Text;
 
 namespace RigidProAPI.Repositories
 {
-    public class UsersRepository(AppDbContext context, IConfiguration config, ICurrentUserService currentUserService) : IUsersRepository
+    public class UsersRepository(AppDbContext context, IConfiguration config, ICurrentUserService currentUserService, IWebHostEnvironment environment) : IUsersRepository
     {
         private readonly AppDbContext context = context;
         private readonly IConfiguration config = config;
         private readonly ICurrentUserService currentUserService = currentUserService;
+        private readonly IWebHostEnvironment environment = environment;
 
         public async Task<Result<bool>> ChangePassword(ChangePasswordRequestDto dto)
         {
@@ -62,6 +64,102 @@ namespace RigidProAPI.Repositories
             await context.SaveChangesAsync();
 
             return await Result<bool>.SuccessAsync("Password changed successfully.", true);
+        }
+
+        public async Task<Result<string?>> UpdateProfilePhoto(UpdateProfilePhotoRequestDto dto)
+        {
+            if (dto?.Image is null || dto.Image.Length == 0)
+                return await Result<string?>.BadRequestAsync("Profile photo is required.");
+
+            const int maxFileSize = 300 * 1024; // 300 KB
+            string[] allowedFileTypes = [".jpg", ".jpeg", ".png"];
+            var fileType = Path.GetExtension(dto.Image.FileName).ToLower();
+
+            if (dto.Image.Length > maxFileSize)
+                return await Result<string?>.BadRequestAsync("Image size must be less than 300 KB.");
+
+            if (string.IsNullOrEmpty(fileType) || !allowedFileTypes.Contains(fileType))
+                return await Result<string?>.BadRequestAsync("Invalid file type. Allowed types: .jpg, .jpeg, .png");
+
+            long targetUserId = currentUserService.UserId;
+            if (targetUserId <= 0)
+                return await Result<string?>.BadRequestAsync("User not identified.");
+
+            var user = await context.Users
+                .IgnoreQueryFilters()
+                .FirstOrDefaultAsync(u => u.Id == targetUserId && u.Status == Status.Active);
+
+            if (user is null)
+                return await Result<string?>.RecordNotFoundAsync("User not found.");
+
+            if (!string.IsNullOrEmpty(user.ImagePath))
+            {
+                Helper.DeleteImage(environment.ContentRootPath, user.ImagePath);
+            }
+
+            user.ImagePath = await Helper.SaveImage(environment.ContentRootPath, dto.Image, "Users");
+            user.UpdatedOn = DateTime.Now;
+
+            await context.SaveChangesAsync();
+
+            return await Result<string?>.SuccessAsync("Profile photo updated successfully.", user.ImagePath);
+        }
+
+        public async Task<Result<UserInfoResponseDto>> GetUserInfo()
+        {
+            long targetUserId = currentUserService.UserId;
+            if (targetUserId <= 0)
+                return await Result<UserInfoResponseDto>.BadRequestAsync("User not identified.");
+
+            var user = await context.Users
+                .IgnoreQueryFilters()
+                .AsNoTracking()
+                .Include(u => u.Employee)
+                .FirstOrDefaultAsync(u => u.Id == targetUserId && u.Status == Status.Active);
+
+            if (user is null)
+                return await Result<UserInfoResponseDto>.RecordNotFoundAsync("User not found.");
+
+            EmployeeResponseDto? employeeDto = null;
+            if (user.Employee is not null && user.Employee.Status == Status.Active)
+            {
+                var emp = user.Employee;
+                employeeDto = new EmployeeResponseDto
+                {
+                    Id = emp.Id,
+                    EmployeeCode = emp.EmployeeCode,
+                    Name = emp.Name,
+                    FatherName = emp.FatherName,
+                    NidNo = emp.NidNo,
+                    Email = emp.Email,
+                    Mobile = emp.Mobile,
+                    DateOfBirth = emp.DateOfBirth,
+                    MaritalStatus = emp.MaritalStatus,
+                    Religion = emp.Religion,
+                    Designation = emp.Designation,
+                    AcademicQualification = emp.AcademicQualification,
+                    PresentAddress = emp.PresentAddress,
+                    PermanentAddress = emp.PermanentAddress,
+                    JoiningDate = emp.JoiningDate,
+                    Salary = emp.Salary,
+                    ImagePath = emp.ImagePath,
+                    NidImagePath = emp.NidImagePath,
+                    IsUser = true,
+                    CreatedOn = emp.CreatedOn,
+                    UpdatedOn = emp.UpdatedOn,
+                    CreatedBy = emp.CreatedBy,
+                    UpdatedBy = emp.UpdatedBy,
+                    Status = emp.Status
+                };
+            }
+
+            var response = new UserInfoResponseDto
+            {
+                User = MapToDto(user),
+                Employee = employeeDto
+            };
+
+            return await Result<UserInfoResponseDto>.SuccessAsync("User info retrieved successfully.", response);
         }
 
         public async Task<Result<long>> Create(UserRequestDto dto)
@@ -250,10 +348,12 @@ namespace RigidProAPI.Repositories
             {
                 Id = x.Id,
                 CompanyId = x.CompanyId,
+                EmployeeId = x.EmployeeId,
                 IsSuperAdmin = x.IsSuperAdmin,
                 Name = x.Name,
                 Email = x.Email,
                 UserName = x.UserName,
+                ImagePath = x.ImagePath,
                 Password = x.Password,
                 CreatedOn = x.CreatedOn,
                 UpdatedOn = x.UpdatedOn,
@@ -321,7 +421,8 @@ namespace RigidProAPI.Repositories
                     EmployeeId = user.EmployeeId,
                     CompanyId = user.CompanyId,
                     CompanyName = user.Company?.Name,
-                    IsSuperAdmin = user.IsSuperAdmin
+                    IsSuperAdmin = user.IsSuperAdmin,
+                    ImagePath = user.ImagePath
                 }
             };
 

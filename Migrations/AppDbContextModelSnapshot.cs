@@ -483,6 +483,10 @@ namespace RigidProAPI.Migrations
                     b.Property<long?>("EmployeeId")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("ImagePath")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
                     b.Property<bool>("IsSuperAdmin")
                         .HasColumnType("bit");
 

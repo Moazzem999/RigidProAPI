@@ -11,5 +11,6 @@ namespace RigidProAPI.Dtos.User
         public long? CompanyId { get; set; }
         public string? CompanyName { get; set; }
         public bool IsSuperAdmin { get; set; }
+        public string? ImagePath { get; set; }
     }
 }

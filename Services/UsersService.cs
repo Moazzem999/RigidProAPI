@@ -41,5 +41,15 @@ namespace RigidProAPI.Services
         {
             return await usersRepository.ChangePassword(dto);
         }
+
+        public async Task<Result<string?>> UpdateProfilePhoto(UpdateProfilePhotoRequestDto dto)
+        {
+            return await usersRepository.UpdateProfilePhoto(dto);
+        }
+
+        public async Task<Result<UserInfoResponseDto>> GetUserInfo()
+        {
+            return await usersRepository.GetUserInfo();
+        }
     }
 }

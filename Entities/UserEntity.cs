@@ -1,4 +1,5 @@
 using RigidProAPI.Entities.Common;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace RigidProAPI.Entities
@@ -13,6 +14,9 @@ namespace RigidProAPI.Entities
         public string? UserName { get; set; }
         public string? Password { get; set; }
         public long? EmployeeId { get; set; }
+
+        [MaxLength(255)]
+        public string? ImagePath { get; set; }
 
         // Navigation Properties
         [ForeignKey(nameof(CompanyId))]

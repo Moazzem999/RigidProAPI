@@ -12,5 +12,7 @@ namespace RigidProAPI.Services.Interfaces
         Task<Result<bool>> Delete(long id);
         Task<Result<LoginResponseDto>> Login(LoginRequestDto dto);
         Task<Result<bool>> ChangePassword(ChangePasswordRequestDto dto);
+        Task<Result<string?>> UpdateProfilePhoto(UpdateProfilePhotoRequestDto dto);
+        Task<Result<UserInfoResponseDto>> GetUserInfo();
     }
 }

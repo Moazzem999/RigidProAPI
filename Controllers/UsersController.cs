@@ -51,5 +51,19 @@ namespace RigidProAPI.Controllers
             var result = await userService.ChangePassword(dto);
             return Ok(result);
         }
+
+        [HttpPut("UpdateProfilePhoto")]
+        public async Task<IActionResult> UpdateProfilePhoto([FromForm] UpdateProfilePhotoRequestDto dto)
+        {
+            var result = await userService.UpdateProfilePhoto(dto);
+            return Ok(result);
+        }
+
+        [HttpGet("GetUserInfo")]
+        public async Task<IActionResult> GetUserInfo()
+        {
+            var result = await userService.GetUserInfo();
+            return Ok(result);
+        }
     }
 }

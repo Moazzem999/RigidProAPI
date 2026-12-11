@@ -9,7 +9,9 @@ namespace RigidProAPI.Dtos.User
         public string Email { get; set; } = string.Empty;
         public string? UserName { get; set; }
         public long? CompanyId { get; set; }
+        public long? EmployeeId { get; set; }
         public bool IsSuperAdmin { get; set; }
+        public string? ImagePath { get; set; }
 
         [JsonIgnore]
         public string? Password { get; set; }
