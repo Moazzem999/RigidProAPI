@@ -58,6 +58,7 @@ builder.Services.AddScoped<ISecurityManuRepository, SecurityManuRepository>();
 builder.Services.AddScoped<ISecurityRolePermissionRepository, SecurityRolePermissionRepository>();
 builder.Services.AddScoped<ICompanyRepository, CompanyRepository>();
 builder.Services.AddScoped<IDashboardRepository, DashboardRepository>();
+builder.Services.AddScoped<IEmployeeKpiRepository, EmployeeKpiRepository>();
 builder.Services.AddScoped<ISupportRepository, SupportRepository>();
 
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
@@ -72,6 +73,7 @@ builder.Services.AddScoped<ISecurityManuService, SecurityManuService>();
 builder.Services.AddScoped<ISecurityRolePermissionService, SecurityRolePermissionService>();
 builder.Services.AddScoped<ICompanyService, CompanyService>();
 builder.Services.AddScoped<IDashboardService, DashboardService>();
+builder.Services.AddScoped<IEmployeeKpiService, EmployeeKpiService>();
 builder.Services.AddScoped<ISupportService, SupportService>();
 
 builder.Services.AddEndpointsApiExplorer();
