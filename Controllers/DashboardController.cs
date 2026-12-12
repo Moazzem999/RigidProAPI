@@ -11,17 +11,31 @@ namespace RigidProAPI.Controllers
     {
         private readonly IDashboardService dashboardService = dashboardService;
 
-        [HttpGet("GetEmployeeCount")]
-        public async Task<IActionResult> GetEmployeeCount()
+        [HttpGet("GetPendingApprovalTaskCount")]
+        public async Task<IActionResult> GetPendingApprovalTaskCount()
         {
-            var result = await dashboardService.GetEmployeeCount();
+            var result = await dashboardService.GetPendingApprovalTaskCount();
             return Ok(result);
         }
 
-        [HttpGet("GetScheduledTaskCount")]
-        public async Task<IActionResult> GetScheduledTaskCount()
+        [HttpGet("GetApprovedTaskCount")]
+        public async Task<IActionResult> GetApprovedTaskCount()
         {
-            var result = await dashboardService.GetScheduledTaskCount();
+            var result = await dashboardService.GetApprovedTaskCount();
+            return Ok(result);
+        }
+
+        [HttpGet("GetRejectedTaskCount")]
+        public async Task<IActionResult> GetRejectedTaskCount()
+        {
+            var result = await dashboardService.GetRejectedTaskCount();
+            return Ok(result);
+        }
+
+        [HttpGet("GetCompletedTaskCount")]
+        public async Task<IActionResult> GetCompletedTaskCount()
+        {
+            var result = await dashboardService.GetCompletedTaskCount();
             return Ok(result);
         }
     }

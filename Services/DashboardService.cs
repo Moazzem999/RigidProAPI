@@ -8,14 +8,24 @@ namespace RigidProAPI.Services
     {
         private readonly IDashboardRepository dashboardRepository = dashboardRepository;
 
-        public async Task<Result<int>> GetEmployeeCount()
+        public async Task<Result<int>> GetPendingApprovalTaskCount()
         {
-            return await dashboardRepository.GetEmployeeCount();
+            return await dashboardRepository.GetPendingApprovalTaskCount();
         }
 
-        public async Task<Result<int>> GetScheduledTaskCount()
+        public async Task<Result<int>> GetApprovedTaskCount()
         {
-            return await dashboardRepository.GetScheduledTaskCount();
+            return await dashboardRepository.GetApprovedTaskCount();
+        }
+
+        public async Task<Result<int>> GetRejectedTaskCount()
+        {
+            return await dashboardRepository.GetRejectedTaskCount();
+        }
+
+        public async Task<Result<int>> GetCompletedTaskCount()
+        {
+            return await dashboardRepository.GetCompletedTaskCount();
         }
     }
 }

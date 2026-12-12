@@ -4,6 +4,7 @@ using RigidProAPI.Repositories.Interfaces;
 using RigidProAPI.Shared.Enum;
 using RigidProAPI.Shared.Infrastructure;
 using RigidProAPI.Shared.Services;
+using TaskStatus = RigidProAPI.Shared.Enum.TaskStatus;
 
 namespace RigidProAPI.Repositories
 {
@@ -14,20 +15,22 @@ namespace RigidProAPI.Repositories
         private readonly AppDbContext context = context;
         private readonly ICurrentUserService currentUserService = currentUserService;
 
-        public async Task<Result<int>> GetEmployeeCount()
+        public Task<Result<int>> GetPendingApprovalTaskCount() =>
+            GetTaskCountByStatusAsync(TaskStatus.PendingApproval, "Pending approval task count retrieved successfully.");
+
+        public Task<Result<int>> GetApprovedTaskCount() =>
+            GetTaskCountByStatusAsync(TaskStatus.Approved, "Approved task count retrieved successfully.");
+
+        public Task<Result<int>> GetRejectedTaskCount() =>
+            GetTaskCountByStatusAsync(TaskStatus.Rejected, "Rejected task count retrieved successfully.");
+
+        public Task<Result<int>> GetCompletedTaskCount() =>
+            GetTaskCountByStatusAsync(TaskStatus.Completed, "Completed task count retrieved successfully.");
+
+        private async Task<Result<int>> GetTaskCountByStatusAsync(TaskStatus taskStatus, string successMessage)
         {
-            var count = await context.Employees.AsNoTracking()
-                .CountAsync(x => x.Status == Status.Active);
-
-            return await Result<int>.SuccessAsync("Employee count retrieved successfully.", count);
-        }
-
-        public async Task<Result<int>> GetScheduledTaskCount()
-        {
-            var today = DateTime.Today;
-
             var query = context.EmployeeTasks.AsNoTracking()
-                .Where(x => x.Status == Status.Active && x.ScheduledOn >= today);
+                .Where(x => x.Status == Status.Active && x.TaskStatus == taskStatus);
 
             if (string.Equals(currentUserService.RoleName, "Employee", StringComparison.OrdinalIgnoreCase))
             {
@@ -36,7 +39,7 @@ namespace RigidProAPI.Repositories
 
             var count = await query.CountAsync();
 
-            return await Result<int>.SuccessAsync("Scheduled task count retrieved successfully.", count);
+            return await Result<int>.SuccessAsync(successMessage, count);
         }
     }
 }

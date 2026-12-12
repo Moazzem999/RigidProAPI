@@ -10,7 +10,7 @@ namespace RigidProAPI.Shared.Enum
         Approved = 2,
         [Description("Rejected")]
         Rejected = 3,
-        [Description("Completed ")]
+        [Description("Completed")]
         Completed = 4
     }
 }
