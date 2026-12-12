@@ -163,7 +163,8 @@ namespace RigidProAPI.Repositories
                 CompletedCount = raw.CompletedCount,
                 CompletionRate = CalculatePercentage(raw.CompletedCount, raw.TotalTasks),
                 ApprovalRate = CalculatePercentage(raw.ApprovedCount + raw.CompletedCount, raw.TotalTasks),
-                RejectionRate = CalculatePercentage(raw.RejectedCount, raw.TotalTasks)
+                RejectionRate = CalculatePercentage(raw.RejectedCount, raw.TotalTasks),
+                PendingApprovalRate = CalculatePercentage(raw.PendingApprovalCount, raw.TotalTasks)
             };
         }
 

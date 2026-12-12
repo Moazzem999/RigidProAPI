@@ -17,5 +17,6 @@ namespace RigidProAPI.Dtos.EmployeeKpi
         public decimal CompletionRate { get; set; }
         public decimal ApprovalRate { get; set; }
         public decimal RejectionRate { get; set; }
+        public decimal PendingApprovalRate { get; set; }
     }
 }
