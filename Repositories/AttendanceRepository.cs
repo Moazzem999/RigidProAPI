@@ -126,70 +126,125 @@ namespace RigidProAPI.Repositories
             var pageNumber = searchDto.PageNumber < 1 ? 1 : searchDto.PageNumber;
             var pageSize = searchDto.PageSize < 1 ? 10 : searchDto.PageSize;
 
-            var query = context.DailyAttendances.AsNoTracking()
-                .Include(x => x.Employee)
+            var fromDate = (searchDto.FromDate ?? searchDto.ToDate ?? DateTime.Today).Date;
+            var toDate = (searchDto.ToDate ?? searchDto.FromDate ?? DateTime.Today).Date;
+            if (fromDate > toDate)
+            {
+                return await Result<PagedResult<DailyAttendanceResponseDto>>.BadRequestAsync("FromDate cannot be later than ToDate.");
+            }
+
+            var empQuery = context.Employees.AsNoTracking()
                 .Include(x => x.Shift)
                 .Where(x => x.Status == Status.Active);
 
-            if (searchDto.FromDate.HasValue)
-            {
-                var from = searchDto.FromDate.Value.Date;
-                query = query.Where(x => x.AttendanceDate >= from);
-            }
-
-            if (searchDto.ToDate.HasValue)
-            {
-                var to = searchDto.ToDate.Value.Date;
-                query = query.Where(x => x.AttendanceDate <= to);
-            }
-
             if (searchDto.EmployeeId.HasValue)
             {
-                query = query.Where(x => x.EmployeeId == searchDto.EmployeeId.Value);
-            }
-
-            if (searchDto.AttendanceStatus.HasValue)
-            {
-                query = query.Where(x => x.AttendanceStatus == searchDto.AttendanceStatus.Value);
+                empQuery = empQuery.Where(x => x.Id == searchDto.EmployeeId.Value);
             }
 
             if (!string.IsNullOrWhiteSpace(searchDto.Search))
             {
                 var term = searchDto.Search.Trim();
-                query = query.Where(x =>
-                    x.Employee != null && (x.Employee.EmployeeCode.Contains(term) || x.Employee.Name.Contains(term)));
+                empQuery = empQuery.Where(x => x.EmployeeCode.Contains(term) || x.Name.Contains(term));
             }
 
-            var totalCount = await query.CountAsync();
-            var data = await query
-                .OrderByDescending(x => x.AttendanceDate)
-                .ThenBy(x => x.Employee!.EmployeeCode)
-                .Skip((pageNumber - 1) * pageSize)
-                .Take(pageSize)
+            var employees = await empQuery
+                .OrderBy(x => x.EmployeeCode)
                 .ToListAsync();
 
-            var items = data.Select(x => new DailyAttendanceResponseDto
+            if (employees.Count == 0)
             {
-                Id = x.Id,
-                EmployeeId = x.EmployeeId,
-                EmployeeCode = x.Employee != null ? x.Employee.EmployeeCode : string.Empty,
-                EmployeeName = x.Employee != null ? x.Employee.Name : string.Empty,
-                ShiftId = x.ShiftId,
-                ShiftName = x.Shift != null ? x.Shift.Name : null,
-                AttendanceDate = x.AttendanceDate,
-                CheckInDateTime = x.CheckInDateTime,
-                CheckOutDateTime = x.CheckOutDateTime,
-                TotalPunches = x.TotalPunches,
-                WorkingHours = x.WorkingHours,
-                LateMinutes = x.LateMinutes,
-                EarlyOutMinutes = x.EarlyOutMinutes,
-                AttendanceStatus = x.AttendanceStatus,
-                AttendanceStatusName = x.AttendanceStatus.GetEnumDescription(),
-                IsManualOverride = x.IsManualOverride,
-                Remarks = x.Remarks
-            }).ToList();
+                return await Result<PagedResult<DailyAttendanceResponseDto>>.SuccessAsync(
+                    "Daily attendance retrieved successfully.",
+                    new PagedResult<DailyAttendanceResponseDto>([], 0, pageNumber, pageSize));
+            }
 
-            var pagedResult = new PagedResult<DailyAttendanceResponseDto>(items, totalCount, pageNumber, pageSize);
+            var empIds = employees.Select(x => x.Id).ToList();
+
+            var dailyRecords = await context.DailyAttendances.AsNoTracking()
+                .Include(x => x.Shift)
+                .Where(x => x.Status == Status.Active &&
+                            empIds.Contains(x.EmployeeId) &&
+                            x.AttendanceDate >= fromDate &&
+                            x.AttendanceDate <= toDate)
+                .ToListAsync();
+
+            var dailyMap = dailyRecords.ToDictionary(x => (x.EmployeeId, x.AttendanceDate.Date));
+
+            var defaultShift = await context.Shifts.AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Status == Status.Active && x.IsDefault);
+
+            var absentStatusName = AttendanceStatus.Absent.GetEnumDescription();
+            var allRows = new List<DailyAttendanceResponseDto>();
+
+            for (var date = toDate; date >= fromDate; date = date.AddDays(-1))
+            {
+                foreach (var emp in employees)
+                {
+                    DailyAttendanceResponseDto row;
+
+                    if (dailyMap.TryGetValue((emp.Id, date), out var daily))
+                    {
+                        row = new DailyAttendanceResponseDto
+                        {
+                            Id = daily.Id,
+                            EmployeeId = emp.Id,
+                            EmployeeCode = emp.EmployeeCode,
+                            EmployeeName = emp.Name,
+                            ShiftId = daily.ShiftId,
+                            ShiftName = daily.Shift?.Name,
+                            AttendanceDate = daily.AttendanceDate,
+                            CheckInDateTime = daily.CheckInDateTime,
+                            CheckOutDateTime = daily.CheckOutDateTime,
+                            TotalPunches = daily.TotalPunches,
+                            WorkingHours = daily.WorkingHours,
+                            LateMinutes = daily.LateMinutes,
+                            EarlyOutMinutes = daily.EarlyOutMinutes,
+                            AttendanceStatus = daily.AttendanceStatus,
+                            AttendanceStatusName = daily.AttendanceStatus.GetEnumDescription(),
+                            IsManualOverride = daily.IsManualOverride,
+                            Remarks = daily.Remarks
+                        };
+                    }
+                    else
+                    {
+                        var shift = emp.Shift ?? defaultShift;
+                        row = new DailyAttendanceResponseDto
+                        {
+                            Id = 0,
+                            EmployeeId = emp.Id,
+                            EmployeeCode = emp.EmployeeCode,
+                            EmployeeName = emp.Name,
+                            ShiftId = shift?.Id,
+                            ShiftName = shift?.Name,
+                            AttendanceDate = date,
+                            CheckInDateTime = null,
+                            CheckOutDateTime = null,
+                            TotalPunches = 0,
+                            WorkingHours = null,
+                            LateMinutes = 0,
+                            EarlyOutMinutes = 0,
+                            AttendanceStatus = AttendanceStatus.Absent,
+                            AttendanceStatusName = absentStatusName,
+                            IsManualOverride = false,
+                            Remarks = null
+                        };
+                    }
+
+                    if (!searchDto.AttendanceStatus.HasValue || row.AttendanceStatus == searchDto.AttendanceStatus.Value)
+                    {
+                        allRows.Add(row);
+                    }
+                }
+            }
+
+            var totalCount = allRows.Count;
+            var pagedItems = allRows
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToList();
+
+            var pagedResult = new PagedResult<DailyAttendanceResponseDto>(pagedItems, totalCount, pageNumber, pageSize);
             return await Result<PagedResult<DailyAttendanceResponseDto>>.SuccessAsync("Daily attendance retrieved successfully.", pagedResult);
         }
 
