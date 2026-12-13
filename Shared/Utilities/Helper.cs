@@ -177,7 +177,12 @@ namespace RigidProAPI.Shared.Utilities
 
         public static string GetEnumDescription(this System.Enum enumeration)
         {
-            FieldInfo fi = enumeration.GetType().GetField(enumeration.ToString())!;
+            FieldInfo? fi = enumeration.GetType().GetField(enumeration.ToString());
+            if (fi == null)
+            {
+                return enumeration.ToString();
+            }
+
             DescriptionAttribute[] attributes =
                 (DescriptionAttribute[])fi.GetCustomAttributes(typeof(DescriptionAttribute), false);
 
