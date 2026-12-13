@@ -28,6 +28,7 @@ namespace RigidProAPI.Dtos.Attendance
         public int LateMinutes { get; set; }
         public int EarlyOutMinutes { get; set; }
         public AttendanceStatus AttendanceStatus { get; set; }
+        public string AttendanceStatusName { get; set; } = string.Empty;
         public bool IsManualOverride { get; set; }
         public string? Remarks { get; set; }
     }

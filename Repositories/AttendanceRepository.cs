@@ -6,6 +6,7 @@ using RigidProAPI.Entities.Context;
 using RigidProAPI.Repositories.Interfaces;
 using RigidProAPI.Shared.Enum;
 using RigidProAPI.Shared.Infrastructure;
+using RigidProAPI.Shared.Utilities;
 
 namespace RigidProAPI.Repositories
 {
@@ -160,31 +161,33 @@ namespace RigidProAPI.Repositories
             }
 
             var totalCount = await query.CountAsync();
-            var items = await query
+            var data = await query
                 .OrderByDescending(x => x.AttendanceDate)
                 .ThenBy(x => x.Employee!.EmployeeCode)
                 .Skip((pageNumber - 1) * pageSize)
                 .Take(pageSize)
-                .Select(x => new DailyAttendanceResponseDto
-                {
-                    Id = x.Id,
-                    EmployeeId = x.EmployeeId,
-                    EmployeeCode = x.Employee != null ? x.Employee.EmployeeCode : string.Empty,
-                    EmployeeName = x.Employee != null ? x.Employee.Name : string.Empty,
-                    ShiftId = x.ShiftId,
-                    ShiftName = x.Shift != null ? x.Shift.Name : null,
-                    AttendanceDate = x.AttendanceDate,
-                    CheckInDateTime = x.CheckInDateTime,
-                    CheckOutDateTime = x.CheckOutDateTime,
-                    TotalPunches = x.TotalPunches,
-                    WorkingHours = x.WorkingHours,
-                    LateMinutes = x.LateMinutes,
-                    EarlyOutMinutes = x.EarlyOutMinutes,
-                    AttendanceStatus = x.AttendanceStatus,
-                    IsManualOverride = x.IsManualOverride,
-                    Remarks = x.Remarks
-                })
                 .ToListAsync();
+
+            var items = data.Select(x => new DailyAttendanceResponseDto
+            {
+                Id = x.Id,
+                EmployeeId = x.EmployeeId,
+                EmployeeCode = x.Employee != null ? x.Employee.EmployeeCode : string.Empty,
+                EmployeeName = x.Employee != null ? x.Employee.Name : string.Empty,
+                ShiftId = x.ShiftId,
+                ShiftName = x.Shift != null ? x.Shift.Name : null,
+                AttendanceDate = x.AttendanceDate,
+                CheckInDateTime = x.CheckInDateTime,
+                CheckOutDateTime = x.CheckOutDateTime,
+                TotalPunches = x.TotalPunches,
+                WorkingHours = x.WorkingHours,
+                LateMinutes = x.LateMinutes,
+                EarlyOutMinutes = x.EarlyOutMinutes,
+                AttendanceStatus = x.AttendanceStatus,
+                AttendanceStatusName = x.AttendanceStatus.GetEnumDescription(),
+                IsManualOverride = x.IsManualOverride,
+                Remarks = x.Remarks
+            }).ToList();
 
             var pagedResult = new PagedResult<DailyAttendanceResponseDto>(items, totalCount, pageNumber, pageSize);
             return await Result<PagedResult<DailyAttendanceResponseDto>>.SuccessAsync("Daily attendance retrieved successfully.", pagedResult);
@@ -235,6 +238,7 @@ namespace RigidProAPI.Repositories
                 LateMinutes = entity.LateMinutes,
                 EarlyOutMinutes = entity.EarlyOutMinutes,
                 AttendanceStatus = entity.AttendanceStatus,
+                AttendanceStatusName = entity.AttendanceStatus.GetEnumDescription(),
                 IsManualOverride = entity.IsManualOverride,
                 Remarks = entity.Remarks
             });
