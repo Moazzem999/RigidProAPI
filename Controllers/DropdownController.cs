@@ -38,5 +38,12 @@ namespace RigidProAPI.Controllers
             var result = await dropdownService.GetAllSupportTicketStatus();
             return Ok(result);
         }
+
+        [HttpGet("GetAllAttendanceStatus")]
+        public async Task<IActionResult> GetAllAttendanceStatus()
+        {
+            var result = await dropdownService.GetAllAttendanceStatus();
+            return Ok(result);
+        }
     }
 }

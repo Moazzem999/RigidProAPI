@@ -28,5 +28,10 @@ namespace RigidProAPI.Services
         {
             return await dropdownRepository.GetAllSupportTicketStatus();
         }
+
+        public async Task<Result<List<DropdownDto>>> GetAllAttendanceStatus()
+        {
+            return await dropdownRepository.GetAllAttendanceStatus();
+        }
     }
 }

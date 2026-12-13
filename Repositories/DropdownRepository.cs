@@ -29,6 +29,11 @@ namespace RigidProAPI.Repositories
             return await GetEnumDropdownAsync<SupportTicketStatus>();
         }
 
+        public async Task<Result<List<DropdownDto>>> GetAllAttendanceStatus()
+        {
+            return await GetEnumDropdownAsync<AttendanceStatus>();
+        }
+
         private static async Task<Result<List<DropdownDto>>> GetEnumDropdownAsync<TEnum>()
             where TEnum : struct, System.Enum
         {
