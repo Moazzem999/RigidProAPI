@@ -80,7 +80,8 @@ namespace RigidProAPI.Repositories
             var searchTerm = name.Trim();
             var data = await context.Employees.AsNoTracking()
                 .Include(x => x.User)
-                .Where(x => x.Status == Status.Active && x.Name.Contains(searchTerm))
+                .Where(x => x.Status == Status.Active &&
+                            (x.Name.Contains(searchTerm) || x.EmployeeCode.Contains(searchTerm)))
                 .ToListAsync();
 
             var employees = data.Select(MapToDto).ToList();
