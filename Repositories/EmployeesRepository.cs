@@ -169,6 +169,7 @@ namespace RigidProAPI.Repositories
                 Salary = dto.Salary ?? 0,
                 ImagePath = imagePath,
                 NidImagePath = nidImagePath,
+                ShiftId = dto.ShiftId,
             };
 
             context.Employees.Add(newEntity);
@@ -271,6 +272,7 @@ namespace RigidProAPI.Repositories
             entity.Salary = dto.Salary ?? 0;
             entity.ImagePath = entity.ImagePath;
             entity.NidImagePath = entity.NidImagePath;
+            entity.ShiftId = dto.ShiftId;
 
             context.Employees.Update(entity);
             await context.SaveChangesAsync();
@@ -330,6 +332,7 @@ namespace RigidProAPI.Repositories
                 Salary = x.Salary,
                 ImagePath = x.ImagePath,
                 NidImagePath = x.NidImagePath,
+                ShiftId = x.ShiftId,
                 IsUser = x.User != null && x.User.Status == Status.Active,
                 CreatedOn = x.CreatedOn,
                 UpdatedOn = x.UpdatedOn,

@@ -22,6 +22,7 @@ namespace RigidProAPI.Dtos.Employee
         public decimal? Salary { get; set; }
         public IFormFile? Image { get; set; }
         public IFormFile? NidImage { get; set; }
+        public long? ShiftId { get; set; }
         public bool IsUser { get; set; }
     }
 }

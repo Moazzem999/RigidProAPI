@@ -19,6 +19,11 @@ namespace RigidProAPI.Entities.Context
         public DbSet<EmployeeTaskEntity> EmployeeTasks { get; set; }
         public DbSet<LocationHistoryEntity> LocationHistories { get; set; }
         public DbSet<SupportEntity> Supports { get; set; }
+        public DbSet<ShiftEntity> Shifts { get; set; }
+        public DbSet<AttendanceMappingProfileEntity> AttendanceMappingProfiles { get; set; }
+        public DbSet<AttendanceImportBatchEntity> AttendanceImportBatches { get; set; }
+        public DbSet<AttendanceLogEntity> AttendanceLogs { get; set; }
+        public DbSet<DailyAttendanceEntity> DailyAttendances { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -31,6 +36,11 @@ namespace RigidProAPI.Entities.Context
             ConfigureTenantFilter<UserRoleMappingEntity>(modelBuilder);
             ConfigureTenantFilter<SecurityRolePermissionEntity>(modelBuilder);
             ConfigureTenantFilter<SupportEntity>(modelBuilder);
+            ConfigureTenantFilter<ShiftEntity>(modelBuilder);
+            ConfigureTenantFilter<AttendanceMappingProfileEntity>(modelBuilder);
+            ConfigureTenantFilter<AttendanceImportBatchEntity>(modelBuilder);
+            ConfigureTenantFilter<AttendanceLogEntity>(modelBuilder);
+            ConfigureTenantFilter<DailyAttendanceEntity>(modelBuilder);
 
             modelBuilder.Entity<UserEntity>().HasQueryFilter(u =>
                 _currentUserService.IsSuperAdmin ||

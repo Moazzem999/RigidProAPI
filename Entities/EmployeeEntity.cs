@@ -55,9 +55,14 @@ namespace RigidProAPI.Entities
         [MaxLength(255)]
         public string? NidImagePath { get; set; }
 
+        public long? ShiftId { get; set; }
+
         // Navigation Property
         [ForeignKey(nameof(CompanyId))]
         public virtual CompanyEntity? Company { get; set; }
+
+        [ForeignKey(nameof(ShiftId))]
+        public virtual ShiftEntity? Shift { get; set; }
 
         public virtual UserEntity? User { get; set; }
         public ICollection<EmployeeTaskEntity> EmployeeTasks { get; set; } = new List<EmployeeTaskEntity>();
