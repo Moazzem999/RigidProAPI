@@ -250,19 +250,75 @@ namespace RigidProAPI.Repositories
 
         public async Task<Result<DailyAttendanceResponseDto>> OverrideDailyAttendance(long id, DailyAttendanceOverrideDto dto)
         {
-            var entity = await context.DailyAttendances
-                .Include(x => x.Employee)
-                .Include(x => x.Shift)
-                .FirstOrDefaultAsync(x => x.Id == id && x.Status == Status.Active);
-
-            if (entity == null)
-            {
-                return await Result<DailyAttendanceResponseDto>.RecordNotFoundAsync("Daily attendance record not found.");
-            }
-
             if (dto.CheckInDateTime.HasValue && dto.CheckOutDateTime.HasValue && dto.CheckOutDateTime < dto.CheckInDateTime)
             {
                 return await Result<DailyAttendanceResponseDto>.BadRequestAsync("Check-out time cannot be earlier than check-in time.");
+            }
+
+            DailyAttendanceEntity? entity = null;
+            EmployeeEntity? employee = null;
+            ShiftEntity? shift = null;
+            var isNew = false;
+
+            if (id > 0)
+            {
+                entity = await context.DailyAttendances
+                    .Include(x => x.Employee)
+                    .Include(x => x.Shift)
+                    .FirstOrDefaultAsync(x => x.Id == id && x.Status == Status.Active);
+
+                if (entity == null)
+                {
+                    return await Result<DailyAttendanceResponseDto>.RecordNotFoundAsync("Daily attendance record not found.");
+                }
+
+                employee = entity.Employee;
+                shift = entity.Shift;
+            }
+            else
+            {
+                if (!dto.EmployeeId.HasValue || dto.EmployeeId.Value <= 0 || !dto.AttendanceDate.HasValue)
+                {
+                    return await Result<DailyAttendanceResponseDto>.BadRequestAsync("EmployeeId and AttendanceDate are required when overriding an absent day.");
+                }
+
+                var targetDate = dto.AttendanceDate.Value.Date;
+
+                entity = await context.DailyAttendances
+                    .Include(x => x.Employee)
+                    .Include(x => x.Shift)
+                    .FirstOrDefaultAsync(x => x.EmployeeId == dto.EmployeeId.Value &&
+                                              x.AttendanceDate == targetDate &&
+                                              x.Status == Status.Active);
+
+                if (entity != null)
+                {
+                    employee = entity.Employee;
+                    shift = entity.Shift;
+                }
+                else
+                {
+                    employee = await context.Employees.AsNoTracking()
+                        .Include(x => x.Shift)
+                        .FirstOrDefaultAsync(x => x.Id == dto.EmployeeId.Value && x.Status == Status.Active);
+
+                    if (employee == null)
+                    {
+                        return await Result<DailyAttendanceResponseDto>.RecordNotFoundAsync("Employee not found.");
+                    }
+
+                    shift = employee.Shift ?? await context.Shifts.AsNoTracking()
+                        .FirstOrDefaultAsync(x => x.Status == Status.Active && x.IsDefault);
+
+                    entity = new DailyAttendanceEntity
+                    {
+                        EmployeeId = employee.Id,
+                        ShiftId = shift?.Id,
+                        AttendanceDate = targetDate,
+                        TotalPunches = 0
+                    };
+                    isNew = true;
+                }
             }
 
             entity.CheckInDateTime = dto.CheckInDateTime;
@@ -274,17 +330,52 @@ namespace RigidProAPI.Repositories
                 ? Math.Round((decimal)(dto.CheckOutDateTime.Value - dto.CheckInDateTime.Value).TotalHours, 2)
                 : null;
 
-            context.DailyAttendances.Update(entity);
+            if (shift != null && dto.CheckInDateTime.HasValue)
+            {
+                var expectedStart = entity.AttendanceDate.Add(shift.StartTime);
+                var graceEnd = expectedStart.AddMinutes(shift.GraceMinutes);
+                entity.LateMinutes = dto.CheckInDateTime.Value > graceEnd
+                    ? (int)Math.Floor((dto.CheckInDateTime.Value - expectedStart).TotalMinutes)
+                    : 0;
+            }
+            else
+            {
+                entity.LateMinutes = 0;
+            }
+
+            if (shift != null && dto.CheckOutDateTime.HasValue)
+            {
+                var expectedEnd = shift.IsNightShift
+                    ? entity.AttendanceDate.AddDays(1).Add(shift.EndTime)
+                    : entity.AttendanceDate.Add(shift.EndTime);
+                entity.EarlyOutMinutes = dto.CheckOutDateTime.Value < expectedEnd
+                    ? (int)Math.Floor((expectedEnd - dto.CheckOutDateTime.Value).TotalMinutes)
+                    : 0;
+            }
+            else
+            {
+                entity.EarlyOutMinutes = 0;
+            }
+
+            if (isNew)
+            {
+                context.DailyAttendances.Add(entity);
+            }
+            else
+            {
+                context.DailyAttendances.Update(entity);
+            }
+
             await context.SaveChangesAsync();
 
             return await Result<DailyAttendanceResponseDto>.SuccessAsync("Daily attendance updated successfully.", new DailyAttendanceResponseDto
             {
                 Id = entity.Id,
                 EmployeeId = entity.EmployeeId,
-                EmployeeCode = entity.Employee?.EmployeeCode ?? string.Empty,
-                EmployeeName = entity.Employee?.Name ?? string.Empty,
+                EmployeeCode = employee?.EmployeeCode ?? string.Empty,
+                EmployeeName = employee?.Name ?? string.Empty,
                 ShiftId = entity.ShiftId,
-                ShiftName = entity.Shift?.Name,
+                ShiftName = shift?.Name,
                 AttendanceDate = entity.AttendanceDate,
                 CheckInDateTime = entity.CheckInDateTime,
                 CheckOutDateTime = entity.CheckOutDateTime,

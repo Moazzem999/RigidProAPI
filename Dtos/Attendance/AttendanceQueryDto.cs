@@ -35,6 +35,8 @@ namespace RigidProAPI.Dtos.Attendance
 
     public class DailyAttendanceOverrideDto
     {
+        public long? EmployeeId { get; set; }
+        public DateTime? AttendanceDate { get; set; }
         public DateTime? CheckInDateTime { get; set; }
         public DateTime? CheckOutDateTime { get; set; }
         public AttendanceStatus AttendanceStatus { get; set; }
